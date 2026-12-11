@@ -7,7 +7,7 @@ Cara membangun `.exe` portable dan merilis versi baru lewat GitHub Releases. Rep
 - Pemilik dan penulis: **OSE** (`author` di `package.json`, `LICENSE`, `copyright` di `electron-builder.yml`). Jangan menulis nama perorangan di berkas lisensi atau metadata.
 - Kode aplikasi: [MIT](../LICENSE). Format: `Copyright (c) 2026-present OSE`.
 - `appId` dan `AppUserModelId`: `com.ose.mediaconverter` (harus sama di `electron-builder.yml` dan `src/main/index.ts`).
-- **Kewajiban GPL.** `.exe` hasil build menyertakan FFmpeg dari [`ffmpeg-static`](https://github.com/eugeneware/ffmpeg-static) dan [`ffprobe-static`](https://github.com/joshwnj/ffprobe-static), yang mengandung komponen berlisensi GPL. Saat mendistribusikan `.exe` (misalnya melampirkannya ke GitHub Release), sertakan pemberitahuan lisensi dan tautan ke sumber FFmpeg di catatan rilis.
+- **Kewajiban GPL.** `.exe` hasil build menyertakan FFmpeg dari [`ffmpeg-static`](https://github.com/eugeneware/ffmpeg-static) dan [`ffprobe-static`](https://github.com/joshwnj/ffprobe-static), yang mengandung komponen berlisensi GPL. Karena setiap rilis melampirkan `.exe`, setiap catatan rilis wajib memuat pemberitahuan lisensi FFmpeg (blok `> [!IMPORTANT]`) dan tautan ke sumber FFmpeg ([ffmpeg.org](https://ffmpeg.org/download.html)). Salin bloknya dari rilis sebelumnya.
 
 ## Versi
 
@@ -32,15 +32,20 @@ Uji exe hasil build dengan cara di [testing.md](testing.md) sebelum merilis. Uku
 
 ## Merilis di GitHub
 
+**Setiap rilis wajib melampirkan exe portable.** Rilis tanpa exe dianggap belum selesai.
+
 1. Naikkan `version` di `package.json`, lalu `bun run check && bun run typecheck && bun run test`.
-2. Commit dan push ke `main`.
-3. Buat rilis dengan tag `vX.Y.Z` yang menunjuk `main`:
+2. `bun run build:win`, lalu uji exe hasilnya (lihat [testing.md](testing.md)). Hitung checksum: `sha256sum "release/Media Converter-X.Y.Z-portable.exe"`.
+3. Commit dan push ke `main`.
+4. Buat rilis dengan tag `vX.Y.Z` yang menunjuk `main`, dan lampirkan exe sekaligus:
 
    ```bash
-   gh release create vX.Y.Z --target main --title "vX.Y.Z" --notes-file catatan-rilis.md
+   gh release create vX.Y.Z "release/Media Converter-X.Y.Z-portable.exe" \
+     --target main --title "vX.Y.Z" --notes-file catatan-rilis.md --latest
    ```
 
-4. Lampirkan exe portable hanya jika memang akan didistribusikan (lihat kewajiban GPL di atas), dan tulis SHA-256-nya di catatan.
+   Jika exe baru dilampirkan setelah rilis dibuat: `gh release upload vX.Y.Z "release/Media Converter-X.Y.Z-portable.exe"`. GitHub mengganti spasi pada nama file dengan titik (`Media.Converter-X.Y.Z-portable.exe`); tulis nama itu di bagian "Cara pakai".
+5. Tulis SHA-256 exe di catatan rilis dan pastikan asetnya terunggah (`gh release view vX.Y.Z --json assets`). Ukuran exe ±450 MB, jauh di bawah batas 2 GB per file di GitHub.
 
 ### Format catatan rilis
 
@@ -51,7 +56,7 @@ Mengikuti gaya rilis Techave (`Techave-Dev/active365`), dalam Bahasa Indonesia:
 3. `## 📣 Ringkasan`
 4. `## 👀 Sorotan` dengan sub-judul per fitur.
 5. Catatan penting memakai `> [!IMPORTANT]` atau `> [!NOTE]`.
-6. `## ✅ Upgrade`: cara memakai versi baru.
+6. `## ✅ Cara pakai`: unduh exe dari Assets, tabel nama file dan SHA-256, dan cara cek checksum.
 7. `## 👉 Changelog`: tautan compare dan daftar per jenis (Enhancements, Fixes, Docs, Chore).
 8. `### ❤️ Kontributor`.
 

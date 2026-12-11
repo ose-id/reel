@@ -63,6 +63,7 @@ Alur data: Renderer → `window.api.*` (preload) → `ipcRenderer.invoke` → `i
 - **Bahasa**: teks UI, pesan error, dan komentar dalam Bahasa Indonesia; nama variabel dan fungsi dalam bahasa Inggris. Komentar menjelaskan _kenapa_.
 - **Kepemilikan**: pemilik, penulis, dan hak cipta di berkas lisensi dan metadata adalah **OSE**, bukan nama perorangan.
 - **Versi**: gunakan dokumentasi resmi terbaru, bukan ingatan. TypeScript tetap 6.x (lihat [dependencies.md](.agents/dependencies.md)).
+- **Rilis**: setiap rilis GitHub **wajib melampirkan exe portable** beserta SHA-256 dan pemberitahuan lisensi FFmpeg di catatan rilis. Langkah lengkap: [release.md](.agents/release.md).
 
 ## Alur perubahan
 
