@@ -1,0 +1,49 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
+
+  /* Panah ikon upload: turun masuk ke baki, menghilang, ulang. Dipakai IconDrop (prop animated). */
+  --animate-drop-in: drop-in 1.6s ease-in-out infinite;
+  @keyframes drop-in {
+    0% {
+      transform: translateY(-6px);
+      opacity: 0;
+    }
+    25% {
+      opacity: 1;
+    }
+    60% {
+      transform: translateY(1.5px);
+      opacity: 1;
+    }
+    85%,
+    100% {
+      transform: translateY(1.5px);
+      opacity: 0;
+    }
+  }
+}
+
+@layer base {
+  html,
+  body,
+  #app {
+    @apply h-full;
+  }
+
+  body {
+    @apply bg-white font-sans text-[13px] text-zinc-900 antialiased select-none dark:bg-zinc-950 dark:text-zinc-100;
+  }
+
+  /* Tailwind v4 mengembalikan cursor tombol ke default; aplikasi desktop ini tetap pakai pointer. */
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    @apply cursor-pointer;
+  }
+
+  button:focus-visible {
+    @apply outline-2 outline-offset-2 outline-zinc-900 dark:outline-zinc-100;
+  }
+}

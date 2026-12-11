@@ -1,0 +1,44 @@
+# Referensi: https://www.electron.build/v26/docs/configuration
+appId: com.ose.mediaconverter
+productName: Media Converter
+copyright: Copyright © 2026-present OSE
+directories:
+  output: release
+  buildResources: build
+files:
+  - out/**
+  - package.json
+  # ffprobe-static membawa binary semua platform; cukup sertakan Windows x64.
+  - "!node_modules/ffprobe-static/bin/{darwin,linux}/**"
+  - "!node_modules/ffprobe-static/bin/win32/ia32/**"
+# Binary tidak bisa dieksekusi dari dalam app.asar.
+asarUnpack:
+  - node_modules/ffmpeg-static/**
+  - node_modules/ffprobe-static/**
+# Teks bawaan Chromium (menu klik kanan, dialog) cukup Indonesia + fallback Inggris. Hemat ±48 MB.
+electronLanguages:
+  - id
+  - en-US
+win:
+  icon: build/icon.png
+  executableName: media-converter
+  target:
+    - target: portable
+      arch: [x64]
+portable:
+  artifactName: ${productName}-${version}-portable.${ext}
+  # Exe portable mengekstrak seluruh aplikasi ke TEMP setiap kali dibuka. Zip tanpa kompresi
+  # membuat ekstraksi hampir sekadar menyalin: buka ±1,5 dtk (7z/LZMA bawaan ±11,6 dtk),
+  # dengan konsekuensi exe ±450 MB (bawaan ±131 MB). Diukur Nov 2026.
+  useZip: true
+compression: store
+# Rekomendasi https://www.electronjs.org/docs/latest/tutorial/fuses
+# grantFileProtocolExtraPrivileges dibiarkan default karena renderer dimuat dari file://.
+electronFuses:
+  runAsNode: false
+  enableCookieEncryption: true
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+npmRebuild: false

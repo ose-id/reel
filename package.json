@@ -1,0 +1,54 @@
+{
+  "name": "media-converter",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Ambil audio dari video (MP3, M4A, WAV, FLAC) atau ubah video jadi MP4, untuk Windows",
+  "author": "OSE",
+  "license": "MIT",
+  "homepage": "https://github.com/ose-id/media-converter#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ose-id/media-converter.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ose-id/media-converter/issues"
+  },
+  "main": "./out/main/index.js",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "start": "electron-vite preview",
+    "typecheck:node": "tsc --noEmit -p tsconfig.node.json",
+    "typecheck:web": "vue-tsc --noEmit -p tsconfig.web.json",
+    "typecheck": "bun run typecheck:node && bun run typecheck:web",
+    "lint": "biome lint .",
+    "format": "biome format --write .",
+    "check": "biome check .",
+    "check:fix": "biome check --write .",
+    "test": "bun test",
+    "icon": "electron scripts/render-icon.mjs",
+    "build": "bun run typecheck && electron-vite build",
+    "build:win": "bun run build && electron-builder --win --x64"
+  },
+  "dependencies": {
+    "ffmpeg-static": "^5.3.0",
+    "ffprobe-static": "^3.1.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.10",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/bun": "^1.4.5",
+    "@types/node": "^26.6.12",
+    "@vitejs/plugin-vue": "^6.1.1",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.1",
+    "electron-vite": "^6.0.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.2",
+    "vue": "^3.5.47",
+    "vue-tsc": "^3.4.1"
+  },
+  "trustedDependencies": [
+    "ffmpeg-static"
+  ]
+}
