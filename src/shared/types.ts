@@ -101,7 +101,7 @@ export interface QueueSummary {
 }
 
 /** API yang diekspos preload ke renderer sebagai `window.api`. */
-export interface MediaConverterApi {
+export interface ReelApi {
   selectFiles(): Promise<string[]>
   selectOutputDir(): Promise<string | null>
   /** Ambil path absolut dari File hasil drag & drop. */

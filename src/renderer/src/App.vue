@@ -64,7 +64,7 @@ const statusLine = computed(() => {
   <div class="flex h-full flex-col">
     <header class="flex h-12 shrink-0 items-center gap-2 border-b border-zinc-200 px-4 dark:border-zinc-800">
       <AppLogo class="size-6" />
-      <h1 class="font-semibold">Media Converter</h1>
+      <h1 class="font-semibold">Reel</h1>
       <span class="text-zinc-500">Video → audio / MP4</span>
     </header>
 

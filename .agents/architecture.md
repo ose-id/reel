@@ -34,7 +34,7 @@ ffmpeg / ffprobe  (binary dari ffmpeg-static / ffprobe-static)
 
 ## Kontrak IPC
 
-Semua nama channel ada di `IPC` (`src/shared/types.ts`) dan semua method di `MediaConverterApi`.
+Semua nama channel ada di `IPC` (`src/shared/types.ts`) dan semua method di `ReelApi`.
 
 | Channel                    | `window.api`            | Arah            | Catatan                                                                        |
 | -------------------------- | ----------------------- | --------------- | ------------------------------------------------------------------------------ |
@@ -47,7 +47,7 @@ Semua nama channel ada di `IPC` (`src/shared/types.ts`) dan semua method di `Med
 | `queue:job-update`         | `onJobUpdate(listener)` | main → renderer | `JobUpdate`: status, progress 0..1, hasil, error, `note`.                      |
 | (lokal)                    | `getPathForFile(file)`  | sinkron         | `webUtils.getPathForFile`, karena `File.path` sudah dihapus Electron.          |
 
-Menambah fitur = tambah method di `MediaConverterApi` → preload → handler di `ipc.ts` → validasi di `validate.ts`. Setiap argumen handler bertipe `unknown`.
+Menambah fitur = tambah method di `ReelApi` → preload → handler di `ipc.ts` → validasi di `validate.ts`. Setiap argumen handler bertipe `unknown`.
 
 ## Alur antrian
 

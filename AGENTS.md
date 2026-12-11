@@ -4,7 +4,7 @@ Panduan untuk AI agent dan kontributor. Baca ini dulu, lalu buka hanya dokumen d
 
 ## Ringkasan
 
-Media Converter (OSE): aplikasi desktop Windows (Electron + Vue 3 + TypeScript) dengan dua mode, **video → audio** (MP3/M4A/WAV/FLAC) dan **video → MP4** (H.264, H.265, atau salin tanpa encode ulang). Input video umum dan rekaman kamera (daftar di `VIDEO_EXTENSIONS`, `src/shared/types.ts`). Tidak ada audio → video. Memakai FFmpeg (`ffmpeg-static`, `ffprobe-static`), dibangun dengan electron-vite, dipaketkan jadi **.exe portable** dengan electron-builder. UI berbahasa Indonesia. Lisensi MIT, pemilik OSE.
+Reel (OSE): aplikasi desktop Windows (Electron + Vue 3 + TypeScript) dengan dua mode, **video → audio** (MP3/M4A/WAV/FLAC) dan **video → MP4** (H.264, H.265, atau salin tanpa encode ulang). Input video umum dan rekaman kamera (daftar di `VIDEO_EXTENSIONS`, `src/shared/types.ts`). Tidak ada audio → video. Memakai FFmpeg (`ffmpeg-static`, `ffprobe-static`), dibangun dengan electron-vite, dipaketkan jadi **.exe portable** dengan electron-builder. UI berbahasa Indonesia. Lisensi MIT, pemilik OSE.
 
 ## Baca sesuai kebutuhan
 
@@ -55,7 +55,7 @@ Alur data: Renderer → `window.api.*` (preload) → `ipcRenderer.invoke` → `i
 
 ## Aturan wajib
 
-- **Keamanan**: `contextIsolation`, `sandbox`, `nodeIntegration: false` jangan diubah. Renderer tidak boleh akses Node; fitur baru lewat `MediaConverterApi` → preload → `ipc.ts`. Setiap argumen handler IPC bertipe `unknown` dan divalidasi di `validate.ts`. Detail: [security.md](.agents/security.md).
+- **Keamanan**: `contextIsolation`, `sandbox`, `nodeIntegration: false` jangan diubah. Renderer tidak boleh akses Node; fitur baru lewat `ReelApi` → preload → `ipc.ts`. Setiap argumen handler IPC bertipe `unknown` dan divalidasi di `validate.ts`. Detail: [security.md](.agents/security.md).
 - **FFmpeg**: selalu `spawn` dengan array argumen lewat `runProcess`. Tulis ke `.part`, beri nama akhir tanpa menimpa, verifikasi hasil video. Modul `main/ffmpeg/` tidak boleh import `electron`. Detail: [ffmpeg.md](.agents/ffmpeg.md).
 - **Hasil tidak boleh korup**: file bernama normal selalu lengkap. Setiap fitur konversi baru harus punya integration test yang men-decode penuh hasilnya (`expectDecodesCleanly`).
 - **Styling**: Tailwind (class di template) > `<style scoped>` > file `.css`. Gaya UI tenang, palet zinc, bukan "AI slop". Detail: [conventions.md](.agents/conventions.md).

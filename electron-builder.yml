@@ -1,6 +1,6 @@
 # Referensi: https://www.electron.build/v26/docs/configuration
-appId: com.ose.mediaconverter
-productName: Media Converter
+appId: com.ose.reel
+productName: Reel
 copyright: Copyright © 2026-present OSE
 directories:
   output: release
@@ -21,7 +21,7 @@ electronLanguages:
   - en-US
 win:
   icon: build/icon.png
-  executableName: media-converter
+  executableName: reel
   target:
     - target: portable
       arch: [x64]

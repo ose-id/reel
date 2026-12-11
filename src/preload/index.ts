@@ -1,7 +1,7 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
-import { IPC, type JobUpdate, type MediaConverterApi } from '../shared/types'
+import { IPC, type JobUpdate, type ReelApi } from '../shared/types'
 
-const api: MediaConverterApi = {
+const api: ReelApi = {
   selectFiles: () => ipcRenderer.invoke(IPC.selectFiles),
   selectOutputDir: () => ipcRenderer.invoke(IPC.selectOutputDir),
   getPathForFile: (file) => webUtils.getPathForFile(file),

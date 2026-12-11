@@ -17,7 +17,7 @@ if (!app.requestSingleInstanceLock()) {
   })
 
   app.whenReady().then(() => {
-    app.setAppUserModelId('com.ose.mediaconverter')
+    app.setAppUserModelId('com.ose.reel')
     // Aplikasi tidak butuh kamera, mikrofon, dll.
     session.defaultSession.setPermissionRequestHandler((_webContents, _permission, callback) => callback(false))
     registerIpcHandlers(() => mainWindow, runner)

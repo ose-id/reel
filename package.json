@@ -1,17 +1,17 @@
 {
-  "name": "media-converter",
+  "name": "reel",
   "version": "0.1.0",
   "private": true,
   "description": "Ambil audio dari video (MP3, M4A, WAV, FLAC) atau ubah video jadi MP4, untuk Windows",
   "author": "OSE",
   "license": "MIT",
-  "homepage": "https://github.com/ose-id/media-converter#readme",
+  "homepage": "https://github.com/ose-id/reel#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ose-id/media-converter.git"
+    "url": "git+https://github.com/ose-id/reel.git"
   },
   "bugs": {
-    "url": "https://github.com/ose-id/media-converter/issues"
+    "url": "https://github.com/ose-id/reel/issues"
   },
   "main": "./out/main/index.js",
   "scripts": {

@@ -1,4 +1,4 @@
-# Media Converter
+# Reel
 
 Aplikasi desktop Windows untuk mengambil audio dari video, atau mengubah video (termasuk rekaman kamera) jadi MP4. Semua proses berjalan lokal dengan FFmpeg.
 
@@ -29,7 +29,7 @@ Kualitas tidak bisa melebihi audio di video asli. WAV dan FLAC hanya menjaga kua
 
 ## Pakai
 
-Jalankan `release/Media Converter-<versi>-portable.exe`. Tidak perlu install.
+Unduh `Reel-<versi>-portable.exe` dari [Releases](https://github.com/ose-id/reel/releases), lalu jalankan. Tidak perlu install. Atau bangun sendiri: hasilnya `release/Reel-<versi>-portable.exe`.
 
 ## Development
 

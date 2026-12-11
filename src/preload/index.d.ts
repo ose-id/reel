@@ -1,7 +1,7 @@
-import type { MediaConverterApi } from '../shared/types'
+import type { ReelApi } from '../shared/types'
 
 declare global {
   interface Window {
-    api: MediaConverterApi
+    api: ReelApi
   }
 }

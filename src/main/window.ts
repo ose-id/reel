@@ -23,7 +23,7 @@ export function createMainWindow(): BrowserWindow {
     minWidth: MIN_SIZE.width,
     minHeight: MIN_SIZE.height,
     show: false,
-    title: 'Media Converter',
+    title: 'Reel',
     // Setelah dipaketkan, Windows memakai ikon dari .exe; saat dev perlu diset manual.
     icon: app.isPackaged ? undefined : join(app.getAppPath(), 'build/icon.png'),
     autoHideMenuBar: true,
