@@ -8,7 +8,7 @@ import type { VideoFormat } from '../bindings/VideoFormat'
 import type { VideoQuality } from '../bindings/VideoQuality'
 
 /** Satu teks untuk tiap kode pesan dari Rust. */
-export type Messages = {
+type Messages = {
   [Code in Message['code']]: (message: Extract<Message, { code: Code }>) => string
 }
 

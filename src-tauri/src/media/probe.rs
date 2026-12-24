@@ -11,7 +11,7 @@ use crate::error::{AppError, Result};
 use crate::model::Message;
 use crate::model::{AudioStreamInfo, VideoStreamInfo};
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone)]
 pub struct MediaInfo {
     pub duration: f64,
     pub has_audio: bool,
@@ -109,7 +109,7 @@ fn video_info(stream: &ProbeStream) -> Option<VideoStreamInfo> {
     })
 }
 
-pub fn parse(json: &str) -> Result<MediaInfo> {
+fn parse(json: &str) -> Result<MediaInfo> {
     let data: ProbeOutput =
         serde_json::from_str(json).map_err(|_| AppError::from(Message::CorruptMedia))?;
     let audio_stream = data.streams.iter().find(|s| s.codec_type == "audio");

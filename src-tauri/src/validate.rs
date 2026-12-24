@@ -42,12 +42,12 @@ pub fn input_file(value: &str) -> Result<PathBuf> {
     Ok(path)
 }
 
-pub fn output_directory(value: &str) -> Result<PathBuf> {
+pub fn output_directory(value: &str) -> Result<()> {
     let path = absolute_path(value, PathField::OutputDir)?;
     if !path.is_dir() {
         return Err(Message::OutputDirNotFound.into());
     }
-    Ok(path)
+    Ok(())
 }
 
 /// Keberadaan tiap file dicek lagi saat diproses, supaya satu file yang hilang

@@ -21,6 +21,16 @@ pub struct JobResult {
     pub note: Option<Message>,
 }
 
+impl JobResult {
+    /// Selesai sesuai permintaan, tanpa keterangan tambahan.
+    fn done(output_path: PathBuf) -> Self {
+        Self {
+            output_path,
+            note: None,
+        }
+    }
+}
+
 /// Konteks satu konversi, supaya fungsi di bawah tidak saling mengoper banyak argumen.
 pub struct Job<'a> {
     pub tools: &'a Tools,
@@ -68,10 +78,7 @@ impl Job<'_> {
         };
         let output_path =
             convert::run(self.tools, conversion, build, self.cancel, on_progress).await?;
-        Ok(JobResult {
-            output_path,
-            note: None,
-        })
+        Ok(JobResult::done(output_path))
     }
 
     async fn to_video(&self, on_progress: &mut (dyn FnMut(f64) + Send)) -> Result<JobResult> {
@@ -85,20 +92,12 @@ impl Job<'_> {
                 resolution: self.options.video_resolution,
             };
             let output_path = self.mp4(Some(encode), on_progress).await?;
-            return Ok(JobResult {
-                output_path,
-                note: None,
-            });
+            return Ok(JobResult::done(output_path));
         }
 
         if RULES.can_copy_video(Some(source), &self.input_string()) {
             match self.mp4(None, on_progress).await {
-                Ok(output_path) => {
-                    return Ok(JobResult {
-                        output_path,
-                        note: None,
-                    });
-                }
+                Ok(output_path) => return Ok(JobResult::done(output_path)),
                 Err(AppError::Cancelled) => return Err(AppError::Cancelled),
                 // Salin gagal (mis. timestamp rusak di file kamera): ulangi dengan encode.
                 Err(_) => {}

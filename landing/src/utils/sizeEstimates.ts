@@ -1,6 +1,7 @@
 // Perkiraan ukuran memakai rumus yang sama dengan aplikasi (src/domain).
-import { estimateOutputSize, type SizeRange } from '@domain/formats'
-import { estimateVideoSize, type VideoQuality, type VideoStreamInfo } from '@domain/video'
+import { type AudioFormat, estimateOutputSize } from '@domain/audio'
+import type { SizeRange } from '@domain/types'
+import { estimateVideoSize, type VideoFormat, type VideoQuality } from '@domain/video'
 import { locale } from '@shared/locale'
 
 export interface SizeRow {
@@ -9,24 +10,11 @@ export interface SizeRow {
   size: SizeRange
 }
 
-/** Rekaman kamera yang umum: 1080p 30 fps. */
-const CAMERA_VIDEO: VideoStreamInfo = {
-  codec: 'h264',
-  width: 1920,
-  height: 1080,
-  sampleAspect: 1,
-  fps: 30,
-  interlaced: false,
-  progressive: true,
-  hdr: false,
-  pixelFormat: 'yuv420p',
-}
-
-export function audioSize(format: 'mp3' | 'm4a' | 'wav' | 'flac', seconds: number): SizeRange {
+export function audioSize(format: AudioFormat, seconds: number): SizeRange {
   return estimateOutputSize(format, 192, seconds)
 }
 
-export function videoSize(format: 'h264' | 'h265', quality: VideoQuality, seconds: number): SizeRange {
+export function videoSize(format: Exclude<VideoFormat, 'copy'>, quality: VideoQuality, seconds: number): SizeRange {
   return estimateVideoSize({
     format,
     quality,
@@ -34,7 +22,8 @@ export function videoSize(format: 'h264' | 'h265', quality: VideoQuality, second
     durationSec: seconds,
     inputPath: 'camera.mts',
     inputSize: 0,
-    video: CAMERA_VIDEO,
+    // null = rekaman kamera yang umum (1080p 30 fps), sama dengan aplikasi.
+    video: null,
     hasAudio: true,
   })
 }

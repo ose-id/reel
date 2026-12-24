@@ -61,7 +61,7 @@ export const id: Content = {
     title: ['Seberapa besar', 'hasilnya nanti?'],
     lead: 'Atur panjang rekamanmu. Perkiraannya sama dengan yang ditampilkan aplikasi sebelum kamu menekan Mulai.',
     length: 'Panjang rekaman',
-    presets: ['Satu lagu', 'Satu kuliah', 'Satu acara'],
+    presets: { song: 'Satu lagu', lecture: 'Satu kuliah', event: 'Satu acara' },
     audioTitle: 'Suaranya saja',
     videoTitle: 'Video 1080p jadi MP4',
     audio: {
@@ -90,13 +90,23 @@ export const id: Content = {
   support: {
     title: 'Bisa jalan di mana',
     systems: [
-      { name: 'Windows 11, 64-bit', state: 'Didukung', detail: 'Dibuat dan diuji di sini.' },
-      { name: 'Windows 10, 64-bit (1803 ke atas)', state: 'Seharusnya jalan', detail: 'Belum diuji.' },
-      { name: 'macOS, Linux, Windows 32-bit', state: 'Tidak didukung', detail: 'Tidak ada build-nya.' },
+      { name: 'Windows 11, 64-bit', status: 'supported', state: 'Didukung', detail: 'Dibuat dan diuji di sini.' },
+      {
+        name: 'Windows 10, 64-bit (1803 ke atas)',
+        status: 'untested',
+        state: 'Seharusnya jalan',
+        detail: 'Belum diuji.',
+      },
+      {
+        name: 'macOS, Linux, Windows 32-bit',
+        status: 'unsupported',
+        state: 'Tidak didukung',
+        detail: 'Tidak ada build-nya.',
+      },
     ],
     needs: [
       'WebView2, sudah bawaan Windows 11 dan Windows 10 1803 ke atas.',
-      'Ruang disk ±270 MB: exe, ditambah FFmpeg yang diekstrak saat pertama dibuka.',
+      'Ruang disk ±260 MB: exe, ditambah FFmpeg yang diekstrak saat pertama dibuka.',
       'Tidak perlu hak admin dan tidak perlu internet.',
     ],
   },
@@ -119,6 +129,7 @@ export const id: Content = {
       {
         verdict: 'Belum ditandatangani.',
         question: 'Kenapa Windows memberi peringatan saat dibuka?',
+        verify: true,
         answer:
           'Exe belum ditandatangani secara digital, jadi SmartScreen bisa memperingatkan. Unduh hanya dari halaman rilis resmi dan cocokkan SHA-256 di catatan rilis.',
       },

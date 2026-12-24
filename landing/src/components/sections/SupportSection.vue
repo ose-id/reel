@@ -1,10 +1,15 @@
 <script setup lang="ts">
+import WindowsLogo from '@/components/ui/WindowsLogo.vue'
 import { content } from '@/content'
+import type { SupportStatus } from '@/content/en'
 import { vReveal } from '@/directives/reveal'
-import WindowsLogo from './ui/WindowsLogo.vue'
 
 /** Cara pakai di kiri, dukungan sistem di kanan. */
-const STATE_CLASS = ['text-emerald-300', 'text-amber-300', 'text-white/50']
+const STATUS_CLASS: Record<SupportStatus, string> = {
+  supported: 'text-emerald-300',
+  untested: 'text-amber-300',
+  unsupported: 'text-white/50',
+}
 </script>
 
 <template>
@@ -36,7 +41,7 @@ const STATE_CLASS = ['text-emerald-300', 'text-amber-300', 'text-white/50']
           >
             <dt class="font-medium">{{ system.name }}</dt>
             <dd class="text-sm sm:text-right">
-              <span class="font-semibold" :class="STATE_CLASS[index]">{{ system.state }}</span>
+              <span class="font-semibold" :class="STATUS_CLASS[system.status]">{{ system.state }}</span>
               <span class="block text-white/60">{{ system.detail }}</span>
             </dd>
           </div>

@@ -36,10 +36,10 @@ Tampilan utilitas yang tenang, bukan "AI slop".
 
 ## Komponen
 
-- Pakai komponen `components/ui/` yang sudah ada sebelum membuat tombol atau kontrol baru: `BaseButton`, `SegmentedControl`, `OptionSection`, `IconDrop`, `DotGrid`, `AppLogo`.
+- Pakai komponen `components/ui/` yang sudah ada sebelum membuat tombol atau kontrol baru: `BaseButton`, `SegmentedControl`, `OptionSection`, `DropIcon`, `DotGrid`, `AppLogo`.
 - Komponen menerima data lewat props dan mengirim aksi lewat emits. State global ada di composable; pemanggilan Rust hanya lewat `src/api/`.
 - `<script setup lang="ts">`, props dan emits bertipe, `defineModel` untuk v-model.
-- Satu tanggung jawab per komponen. Panel opsi dipecah: `OptionsPanel` → `AudioOptions` + `FormatGuide` atau `VideoOptions` + `VideoGuide`.
+- Satu tanggung jawab per komponen. Panel opsi dipecah: `components/options/`: `OptionsPanel` → `AudioOptions` + `AudioGuide` atau `VideoOptions` + `VideoGuide`.
 - Aksesibilitas: grup tombol pilihan memakai `fieldset` + `legend.sr-only`; SVG dekoratif `aria-hidden`; progress bar punya `role="progressbar"`.
 
 ## Kode

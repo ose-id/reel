@@ -1,14 +1,20 @@
 import { describe, expect, test } from 'bun:test'
-import { estimateSeconds, estimateSize, measureRate, PER_FILE_OVERHEAD_SEC, planWork } from '@domain/estimate'
 import {
   AUDIO_BITRATES,
   AUDIO_FORMATS,
   type AudioFormat,
   estimateOutputSize,
-  sumSizeRanges,
   TYPICAL_SPEED,
   wavTarget,
-} from '@domain/formats'
+} from '@domain/audio'
+import {
+  estimateSeconds,
+  estimateSize,
+  measureRate,
+  PER_FILE_OVERHEAD_SEC,
+  planWork,
+  sumSizeRanges,
+} from '@domain/estimate'
 import type { ConvertOptions, ProbedFile } from '@domain/types'
 import { canCopyVideo, outputDimensions, type VideoStreamInfo } from '@domain/video'
 import { locale } from '@shared/locale'

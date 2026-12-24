@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import logoUrl from '@brand/icon.svg'
+import DownloadButton from '@/components/ui/DownloadButton.vue'
+import GitHubButton from '@/components/ui/GitHubButton.vue'
+import LanguageSwitch from '@/components/ui/LanguageSwitch.vue'
 import { useScrollSpy } from '@/composables/useScrollSpy'
 import { content, NAV_SECTIONS } from '@/content'
-import DownloadButton from './ui/DownloadButton.vue'
-import GitHubButton from './ui/GitHubButton.vue'
-import LanguageSwitch from './ui/LanguageSwitch.vue'
 
 // Di puncak halaman menyatu dengan langit; setelah digulir menjadi kaca buram yang mengambang.
 const { scrolled, progress, active } = useScrollSpy(NAV_SECTIONS)

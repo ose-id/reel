@@ -7,7 +7,7 @@ defineProps<{ title: string; body: string }>()
 
 <template>
   <article class="relative flex min-h-88 flex-col overflow-hidden bg-night text-white">
-    <MeadowField layer="back" class="absolute inset-x-0 bottom-0 h-44 opacity-70 blur-[2px]" />
+    <MeadowField layer="back" :max-scale="1" class="absolute inset-x-0 bottom-0 h-44 opacity-70 blur-[2px]" />
     <div class="absolute inset-x-0 bottom-0 h-40 bg-linear-to-t from-meadow/90 to-transparent" />
     <div class="relative flex grow items-center justify-center p-6">
       <slot />

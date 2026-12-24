@@ -1,6 +1,8 @@
 // Semua teks halaman. Bentuknya menjadi tipe `Content`, jadi bahasa lain wajib lengkap.
 // Aturan penulisan: spesifik ke Reel, tanpa slogan kosong, tanpa angka yang tidak diukur.
 
+export type SupportStatus = 'supported' | 'untested' | 'unsupported'
+
 export const en = {
   meta: {
     title: 'Reel: turn camera footage into MP4 or audio',
@@ -62,7 +64,7 @@ export const en = {
     title: ['How big will', 'the file be?'],
     lead: 'Set the length of your recording. These are the same estimates the app shows before you press Start.',
     length: 'Length of the recording',
-    presets: ['A song', 'A lecture', 'An event'],
+    presets: { song: 'A song', lecture: 'A lecture', event: 'An event' },
     audioTitle: 'Only the sound',
     videoTitle: '1080p video as MP4',
     audio: {
@@ -91,13 +93,28 @@ export const en = {
   support: {
     title: 'What it runs on',
     systems: [
-      { name: 'Windows 11, 64-bit', state: 'Supported', detail: 'Built and tested here.' },
-      { name: 'Windows 10, 64-bit (1803 or newer)', state: 'Should work', detail: 'Not tested yet.' },
-      { name: 'macOS, Linux, 32-bit Windows', state: 'Not supported', detail: 'No builds for these.' },
+      {
+        name: 'Windows 11, 64-bit',
+        status: 'supported' as SupportStatus,
+        state: 'Supported',
+        detail: 'Built and tested here.',
+      },
+      {
+        name: 'Windows 10, 64-bit (1803 or newer)',
+        status: 'untested' as SupportStatus,
+        state: 'Should work',
+        detail: 'Not tested yet.',
+      },
+      {
+        name: 'macOS, Linux, 32-bit Windows',
+        status: 'unsupported' as SupportStatus,
+        state: 'Not supported',
+        detail: 'No builds for these.',
+      },
     ],
     needs: [
       'WebView2, which ships with Windows 11 and Windows 10 1803 or newer.',
-      'About 270 MB of disk: the exe, plus FFmpeg unpacked on first run.',
+      'About 260 MB of disk: the exe, plus FFmpeg unpacked on first run.',
       'No admin rights and no internet connection.',
     ],
   },
@@ -120,6 +137,8 @@ export const en = {
       {
         verdict: 'Unsigned.',
         question: 'Why does Windows warn me when I open it?',
+        /** Jawaban ini disertai perintah cek SHA-256. */
+        verify: true,
         answer:
           'The exe is not code-signed yet, so SmartScreen may warn you. Download only from the official release page and compare the SHA-256 in the release notes.',
       },

@@ -3,7 +3,7 @@ import type { VideoFormat } from '../bindings/VideoFormat'
 import type { VideoQuality } from '../bindings/VideoQuality'
 import type { VideoResolution } from '../bindings/VideoResolution'
 import type { VideoStreamInfo } from '../bindings/VideoStreamInfo'
-import type { SizeRange } from './formats'
+import type { SizeRange } from './types'
 
 export type { VideoFormat, VideoQuality, VideoResolution, VideoStreamInfo }
 
@@ -15,10 +15,10 @@ export const VIDEO_QUALITIES = ['small', 'balanced', 'high'] as const satisfies 
 export const VIDEO_RESOLUTIONS = ['source', '1080', '720'] as const satisfies readonly VideoResolution[]
 
 /** Batas sisi pendek (px). Berlaku juga untuk video portrait; video kecil tidak diperbesar. */
-export const VIDEO_RESOLUTION_LIMIT: Record<VideoResolution, number | null> = rules.video.resolutionLimit
+const VIDEO_RESOLUTION_LIMIT: Record<VideoResolution, number | null> = rules.video.resolutionLimit
 
 /** Audio di video hasil: AAC stereo (5.1 di-downmix) agar suaranya keluar di semua perangkat. */
-export const VIDEO_AUDIO_BITRATE_KBPS = rules.video.audioBitrateKbps
+const VIDEO_AUDIO_BITRATE_KBPS = rules.video.audioBitrateKbps
 
 /**
  * Codec + pixel format yang aman disalin ke MP4 tanpa encode ulang, yaitu yang bisa diputar
@@ -120,16 +120,27 @@ export interface VideoSizeInput {
   hasAudio: boolean
 }
 
+/**
+ * Setelan encode yang benar-benar dipakai. "Salin" yang terpaksa di-encode memakai kualitas
+ * seimbang dan resolusi asli, sama dengan src-tauri/src/jobs.rs.
+ */
+function effectiveEncode(input: VideoSizeInput) {
+  const forced = input.format === 'copy'
+  return {
+    format: effectiveVideoFormat(input.format, input.video, input.inputPath),
+    quality: forced ? 'balanced' : input.quality,
+    resolution: forced ? 'source' : input.resolution,
+  } as const
+}
+
 /** Perkiraan ukuran MP4 hasil (byte). Encode ulang hanya perkiraan kasar karena tergantung isi video. */
 export function estimateVideoSize(input: VideoSizeInput): SizeRange {
   const seconds = Math.max(0, input.durationSec)
-  const format = effectiveVideoFormat(input.format, input.video, input.inputPath)
+  const { format, quality, resolution } = effectiveEncode(input)
   if (format === 'copy') {
     // Video disalin apa adanya; hanya audio yang mungkin di-encode ulang (selisih kecil).
     return { min: input.inputSize * 0.9, max: input.inputSize * 1.05 }
   }
-  const quality = input.format === 'copy' ? 'balanced' : input.quality
-  const resolution = input.format === 'copy' ? 'source' : input.resolution
   const bpp = H264_BITS_PER_PIXEL[quality]
   const factor = format === 'h265' ? H265_SIZE_FACTOR : 1
   const pixels = encodedPixelsPerSecond(input.video, resolution) * seconds
@@ -153,8 +164,7 @@ export const TYPICAL_VIDEO_RATE: Record<VideoFormat, number> = {
 
 /** Banyaknya "pekerjaan" satu file dalam satuan TYPICAL_VIDEO_RATE. */
 export function videoWorkUnits(input: VideoSizeInput): number {
-  const format = effectiveVideoFormat(input.format, input.video, input.inputPath)
+  const { format, resolution } = effectiveEncode(input)
   if (format === 'copy') return input.inputSize
-  const resolution = input.format === 'copy' ? 'source' : input.resolution
   return encodedPixelsPerSecond(input.video, resolution) * Math.max(0, input.durationSec)
 }

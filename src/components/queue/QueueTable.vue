@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { QueueEntry } from '../../composables/useConverter'
+import type { QueueEntry } from '@domain/types'
 import type { RowEstimate } from '../../composables/useQueueEstimates'
 import { t } from '../../i18n'
 import BaseButton from '../ui/BaseButton.vue'
@@ -8,8 +8,8 @@ import QueueRow from './QueueRow.vue'
 
 defineProps<{
   entries: QueueEntry[]
-  /** Isi kolom "Hasil" per id entry. */
-  estimates: Map<string, RowEstimate>
+  /** Isi kolom "Hasil" satu baris. */
+  estimateFor: (entry: QueueEntry) => RowEstimate
   /** Saat antrian berjalan, item tidak bisa dihapus/ditambah. */
   locked: boolean
   hasFinished: boolean
@@ -34,7 +34,7 @@ const emit = defineEmits<{ remove: [id: string]; add: []; clearFinished: [] }>()
         v-for="entry in entries"
         :key="entry.id"
         :entry="entry"
-        :estimate="estimates.get(entry.id)"
+        :estimate-for="estimateFor"
         :removable="!locked"
         @remove="emit('remove', $event)"
       />

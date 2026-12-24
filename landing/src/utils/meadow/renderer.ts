@@ -1,6 +1,6 @@
 // Menggambar padang rumput dengan WebGL2. Angin dihitung di GPU, jadi puluhan ribu helai
 // bisa bergerak terus tanpa membebani JavaScript: tiap frame hanya waktu yang berubah.
-import { BLADE_STRIDE, buildMeadow, type MeadowLayer } from './meadow'
+import { BLADE_STRIDE, buildMeadow, type MeadowLayer } from './geometry'
 
 /** Kursor dalam px kanvas; `strength` 0..1 seberapa kuat rumput terdorong. */
 export interface Pointer {

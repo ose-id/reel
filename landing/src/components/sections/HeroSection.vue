@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import ButtonLink from '@/components/ui/ButtonLink.vue'
+import DownloadButton from '@/components/ui/DownloadButton.vue'
+import AppTour from '@/components/visuals/AppTour.vue'
+import MeadowField from '@/components/visuals/MeadowField.vue'
+import MeadowLife from '@/components/visuals/MeadowLife.vue'
 import { useLatestRelease } from '@/composables/useLatestRelease'
 import { content, SOURCE_FORMATS } from '@/content'
 import { vReveal } from '@/directives/reveal'
-import AppTour from './ui/AppTour.vue'
-import ButtonLink from './ui/ButtonLink.vue'
-import DownloadButton from './ui/DownloadButton.vue'
-import MeadowField from './ui/MeadowField.vue'
-import MeadowLife from './ui/MeadowLife.vue'
 
 const release = useLatestRelease()
 const meta = computed(() => {
@@ -17,10 +17,7 @@ const meta = computed(() => {
 </script>
 
 <template>
-  <section
-    id="top"
-    class="relative overflow-hidden bg-linear-to-b from-[#0f31c4] via-sky-brand to-[#7eaaf0] text-white"
-  >
+  <section id="top" class="relative overflow-hidden bg-linear-to-b from-sky-top via-sky-brand to-sky-bottom text-white">
     <div v-reveal class="mx-auto max-w-6xl px-4 pt-28 text-center sm:px-6 sm:pt-32">
       <h1 class="font-display text-5xl leading-[1.12] font-bold sm:text-7xl lg:text-8xl">
         <span

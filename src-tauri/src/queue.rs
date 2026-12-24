@@ -17,6 +17,7 @@ use crate::model::{
 use crate::validate;
 
 const PROGRESS_THROTTLE: Duration = Duration::from_millis(100);
+const MAX_PARALLEL_PROBES: usize = 8;
 
 fn file_name(path: &str) -> String {
     Path::new(path)
@@ -45,14 +46,25 @@ async fn probe_file(tools: &Tools, path: &str) -> Result<ProbedFile> {
 pub async fn probe_files(tools: &Tools, paths: &[String]) -> Result<ProbeResult> {
     validate::path_list(paths)?;
     let mut result = ProbeResult::default();
-    for path in paths {
-        match probe_file(tools, path).await {
-            Ok(file) => result.accepted.push(file),
-            Err(err) => result.rejected.push(RejectedFile {
-                path: path.clone(),
-                name: file_name(path),
-                reason: err.message(),
-            }),
+    // Beberapa ffprobe sekaligus, supaya ribuan file tidak dibaca satu-satu. Urutan tetap.
+    let limit =
+        std::thread::available_parallelism().map_or(4, |n| n.get().min(MAX_PARALLEL_PROBES));
+    for chunk in paths.chunks(limit) {
+        let probes: Vec<_> = chunk
+            .iter()
+            .map(|path| {
+                let (tools, path) = (tools.clone(), path.clone());
+                tokio::spawn(async move { probe_file(&tools, &path).await })
+            })
+            .collect();
+        for (path, probe) in chunk.iter().zip(probes) {
+            match probe.await.expect("task probe panik") {
+                Ok(file) => result.accepted.push(file),
+                Err(err) => result.rejected.push(RejectedFile {
+                    name: file_name(path),
+                    reason: err.message(),
+                }),
+            }
         }
     }
     Ok(result)

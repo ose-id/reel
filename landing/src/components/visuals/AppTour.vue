@@ -58,7 +58,8 @@ onBeforeUnmount(() => clearTimeout(timer))
               v-if="active === index"
               :key="`${index}-${playing}`"
               class="block h-full origin-left bg-white"
-              :class="{ 'animate-[fill_3.5s_linear]': playing }"
+              :class="{ 'animate-[fill_linear]': playing }"
+              :style="{ animationDuration: `${STEP_MS}ms` }"
             />
           </span>
           <span class="mt-2 block font-medium">{{ index + 1 }}. {{ shot.title }}</span>

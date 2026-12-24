@@ -25,7 +25,7 @@ FFmpeg 9.1 (ffmpeg.exe, ffprobe.exe; argumen array, tanpa shell)
 | `src/domain/`                                       | Aturan dan perkiraan untuk UI (murni, dites dengan `bun test`).                                            |
 | `src/i18n/`                                         | Kamus Inggris dan Indonesia, termasuk teks tiap `Message`.                                                 |
 | `shared/locale.ts`                                  | Bahasa aktif, dipakai aplikasi dan landing.                                                                |
-| `src/composables/`, `src/components/`, `src/utils/` | State, tampilan, format teks.                                                                              |
+| `src/composables/`, `src/components/`, `src/utils/` | State, tampilan (`components/options/`, `queue/`, `ui/`), format teks.                                                                              |
 | `shared/rules.json`                                 | Angka aturan yang dipakai UI **dan** Rust.                                                                 |
 | `shared/rules.cases.json`                           | Kasus uji aturan yang dijalankan di kedua sisi.                                                            |
 | `src-tauri/src/lib.rs`                              | Merakit plugin, state, command, dan penutupan aplikasi.                                                    |
@@ -35,6 +35,8 @@ FFmpeg 9.1 (ffmpeg.exe, ffprobe.exe; argumen array, tanpa shell)
 | `src-tauri/src/queue.rs`                            | `probe_files` dan `QueueRunner` (satu file sekaligus, batal, progress).                                    |
 | `src-tauri/src/jobs.rs`                             | Konversi satu item: audio/video dan fallback salin → encode.                                               |
 | `src-tauri/src/paths.rs`                            | Nama output unik.                                                                                          |
+| `src-tauri/src/child_guard.rs`                      | Job Object Windows: FFmpeg ikut mati bersama aplikasi.                                                     |
+| `src-tauri/src/notification.rs`                     | Teks toast Windows (satu-satunya kalimat dari Rust).                                                       |
 | `src-tauri/src/media/`                              | FFmpeg: `process`, `probe`, `progress`, `audio`, `video`, `convert`, `tools`. Tidak bergantung pada Tauri. |
 | `src-tauri/src/window.rs`                           | Jendela utama dan ukuran awal.                                                                             |
 | `src-tauri/capabilities/`                           | Izin webview.                                                                                              |
@@ -57,6 +59,7 @@ Menambah fitur: tipe di `model.rs` → command di `commands.rs` (daftarkan di `l
 ## Alur antrian
 
 1. Tambah file: `useConverter` memanggil `probeFiles` per kelompok 100 (diserialkan lewat `addChain`).
+   `probe_files` menjalankan beberapa ffprobe sekaligus (maks. 8), urutan hasil tetap.
 2. Mulai: `start_queue` memvalidasi, lalu `QueueRunner` memproses satu file sekaligus.
 3. Per file: validasi path → ffprobe ulang (data dari webview tidak dipercaya) → `Job` audio/video.
 4. `media::convert::run`: ffmpeg menulis `<output>.part` → verifikasi (video) → `persist_noclobber` ke nama akhir.
@@ -64,7 +67,7 @@ Menambah fitur: tipe di `model.rs` → command di `commands.rs` (daftarkan di `l
 
 ## Perkiraan ukuran & waktu
 
-`src/domain/estimate.ts` (`planWork`, `estimateSize`, `estimateSeconds`, `measureRate`). Audio memakai `TYPICAL_SPEED`, video `TYPICAL_VIDEO_RATE`; saat antrian berjalan diganti kecepatan terukur per `WorkPlan.key`.
+`src/domain/estimate.ts` (`planWork`, `estimateSize`, `estimateSeconds`, `remainingSeconds`, `recordRate`). Audio memakai `TYPICAL_SPEED`, video `TYPICAL_VIDEO_RATE`; saat antrian berjalan diganti kecepatan terukur per `WorkPlan.key`.
 
 ## Siklus hidup
 

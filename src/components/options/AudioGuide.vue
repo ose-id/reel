@@ -5,10 +5,10 @@ import {
   type AudioBitrate,
   type AudioFormat,
   estimateOutputSize,
-} from '@domain/formats'
+} from '@domain/audio'
 import { computed } from 'vue'
-import { t } from '../i18n'
-import { formatMegabytes } from '../utils/format'
+import { t } from '../../i18n'
+import { formatMegabytes } from '../../utils/format'
 
 /** Penjelasan format terpilih + perbandingan ukuran semua format, agar pengguna bisa memilih dengan sadar. */
 const props = defineProps<{

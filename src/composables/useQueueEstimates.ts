@@ -1,10 +1,8 @@
-import { estimateSeconds, estimateSize, planWork } from '@domain/estimate'
-import { sumSizeRanges } from '@domain/formats'
-import type { ConvertOptions } from '@domain/types'
+import { estimateSize, type MeasuredRates, remainingSeconds, sumSizeRanges } from '@domain/estimate'
+import type { ConvertOptions, QueueEntry } from '@domain/types'
 import { computed, type Ref } from 'vue'
 import { t } from '../i18n'
 import { formatBytes, formatEta, formatSizeRange } from '../utils/format'
-import type { QueueEntry } from './useConverter'
 import { useNow } from './useNow'
 
 /** Isi kolom "Hasil" untuk satu baris antrian. */
@@ -15,30 +13,19 @@ export interface RowEstimate {
   actual: boolean
 }
 
-// Di bawah progress ini, ETA dari laju progress belum stabil.
-const MIN_PROGRESS_FOR_ETA = 0.05
-
-/**
- * Perkiraan ukuran & waktu per file dan total antrian. Sebelum mulai memakai
- * kecepatan tipikal; saat berjalan memakai laju progress dan kecepatan terukur.
- */
+/** Perkiraan ukuran & waktu per file dan total antrian. */
 export function useQueueEstimates(
   queue: Ref<QueueEntry[]>,
+  /** Yang belum selesai dikonversi. */
+  pending: Ref<QueueEntry[]>,
   options: ConvertOptions,
-  measuredRates: Record<string, number>,
+  measuredRates: MeasuredRates,
   running: Ref<boolean>,
 ) {
   const now = useNow(running)
+  const secondsLeft = (entry: QueueEntry) => remainingSeconds(entry, options, measuredRates, () => now.value)
 
-  function remainingSeconds(entry: QueueEntry): number {
-    const plan = planWork(entry, options)
-    const estimate = estimateSeconds(plan, measuredRates[plan.key])
-    if (entry.status !== 'processing' || !entry.startedAt) return estimate
-    const elapsed = (now.value - entry.startedAt) / 1000
-    if (entry.progress >= MIN_PROGRESS_FOR_ETA) return (elapsed * (1 - entry.progress)) / entry.progress
-    return Math.max(0, estimate - elapsed)
-  }
-
+  /** Dipanggil tiap baris di `computed`-nya sendiri, jadi hanya baris yang berubah yang digambar ulang. */
   function rowEstimate(entry: QueueEntry): RowEstimate {
     if (entry.status === 'done' && entry.outputSize !== undefined) {
       const took = entry.startedAt && entry.finishedAt ? (entry.finishedAt - entry.startedAt) / 1000 : null
@@ -49,30 +36,29 @@ export function useQueueEstimates(
       }
     }
     const size = formatSizeRange(estimateSize(entry, options))
-    const eta = formatEta(remainingSeconds(entry))
+    const eta = formatEta(secondsLeft(entry))
     const time = entry.status === 'processing' ? t.value.estimate.left(eta) : `~${eta}`
     return { size, time, actual: false }
   }
 
-  const rows = computed(() => new Map(queue.value.map((entry) => [entry.id, rowEstimate(entry)])))
+  const processing = computed(() => queue.value.find((entry) => entry.status === 'processing'))
 
-  /**
-   * Sisa waktu total. Saat berjalan: item yang sedang/akan diproses.
-   * Saat diam: semua yang akan diproses jika "Mulai" ditekan (belum selesai).
-   */
-  const remainingTotal = computed(() =>
-    queue.value
-      .filter((entry) =>
-        running.value ? entry.status === 'waiting' || entry.status === 'processing' : entry.status !== 'done',
-      )
-      .reduce((sum, entry) => sum + remainingSeconds(entry), 0),
+  // Dipisah dari file yang sedang diproses supaya tidak dijumlah ulang setiap progress berubah.
+  // Saat berjalan: yang akan diproses. Saat diam: semua yang akan diproses jika "Mulai" ditekan.
+  const queuedSeconds = computed(() =>
+    pending.value
+      .filter((entry) => (running.value ? entry.status === 'waiting' : entry.status !== 'processing'))
+      .reduce((sum, entry) => sum + secondsLeft(entry), 0),
   )
 
-  /** Perkiraan total ukuran file yang belum dikonversi; null = tidak ada. */
-  const pendingSize = computed(() => {
-    const pending = queue.value.filter((e) => e.status !== 'done')
-    return pending.length ? formatSizeRange(sumSizeRanges(pending.map((e) => estimateSize(e, options)))) : null
-  })
+  const remainingTotal = computed(() => queuedSeconds.value + (processing.value ? secondsLeft(processing.value) : 0))
 
-  return { rows, remainingTotal, pendingSize }
+  /** Perkiraan total ukuran file yang belum dikonversi; null = tidak ada. */
+  const pendingSize = computed(() =>
+    pending.value.length
+      ? formatSizeRange(sumSizeRanges(pending.value.map((entry) => estimateSize(entry, options))))
+      : null,
+  )
+
+  return { rowEstimate, remainingTotal, pendingSize }
 }

@@ -4,7 +4,7 @@
   --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --font-mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
 
-  /* Panah ikon upload: turun masuk ke baki, menghilang, ulang. Dipakai IconDrop (prop animated). */
+  /* Panah ikon upload: turun masuk ke baki, menghilang, ulang. Dipakai DropIcon (prop animated). */
   --animate-drop-in: drop-in 1.6s ease-in-out infinite;
   @keyframes drop-in {
     0% {

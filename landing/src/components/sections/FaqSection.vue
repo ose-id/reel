@@ -1,13 +1,11 @@
 <script setup lang="ts">
+import CommandLine from '@/components/ui/CommandLine.vue'
+import SectionBlock from '@/components/ui/SectionBlock.vue'
 import { content } from '@/content'
 import { vReveal } from '@/directives/reveal'
-import CommandLine from './ui/CommandLine.vue'
-import SectionBlock from './ui/SectionBlock.vue'
 
 /** Semua jawaban langsung terlihat: jawaban pendek besar di kiri, penjelasan di kanan. */
 const VERIFY_COMMAND = 'Get-FileHash .\\Reel-*-portable.exe -Algorithm SHA256'
-// Urutan pertanyaan yang menyangkut peringatan Windows.
-const VERIFY_INDEX = 2
 </script>
 
 <template>
@@ -27,12 +25,7 @@ const VERIFY_INDEX = 2
         </p>
         <div class="max-w-2xl md:col-start-2">
           <p class="leading-relaxed text-zinc-600">{{ item.answer }}</p>
-          <CommandLine
-            v-if="index === VERIFY_INDEX"
-            class="mt-4"
-            :label="content.faq.command"
-            :command="VERIFY_COMMAND"
-          />
+          <CommandLine v-if="item.verify" class="mt-4" :label="content.faq.command" :command="VERIFY_COMMAND" />
         </div>
       </li>
     </ul>

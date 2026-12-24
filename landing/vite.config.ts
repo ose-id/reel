@@ -10,9 +10,9 @@ export default defineConfig({
     dedupe: ['vue'],
     alias: {
       '@': resolve(import.meta.dirname, 'src'),
-      // Pilihan bahasa dipakai bersama aplikasi.
       // Kalkulator ukuran memakai rumus perkiraan aplikasi.
       '@domain': resolve(import.meta.dirname, '../src/domain'),
+      // Pilihan bahasa dipakai bersama aplikasi.
       '@shared': resolve(import.meta.dirname, '../shared'),
       // Logo dan screenshot dipakai bersama aplikasi dan README (satu sumber).
       '@brand': resolve(import.meta.dirname, '../src/assets'),

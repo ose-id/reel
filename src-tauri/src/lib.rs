@@ -1,18 +1,19 @@
 //! Reel: merakit plugin, state, dan command Tauri. Logika ada di modul masing-masing.
 
-mod commands;
-mod jobs;
 #[cfg(windows)]
-mod process_job;
+mod child_guard;
+mod commands;
+mod error;
+mod jobs;
+mod notification;
+mod paths;
+mod validate;
 mod window;
 
-pub mod error;
 pub mod media;
 pub mod model;
-pub mod paths;
 pub mod queue;
 pub mod rules;
-pub mod validate;
 
 use tauri::{Manager, RunEvent};
 
@@ -21,7 +22,7 @@ use crate::commands::AppState;
 pub fn run() {
     // Gagal hanya membuat ffmpeg tidak ikut mati jika aplikasi dimatikan paksa; tetap jalan.
     #[cfg(windows)]
-    let _ = process_job::kill_children_on_exit();
+    let _ = child_guard::kill_children_on_exit();
 
     let app = tauri::Builder::default()
         // Harus plugin pertama: https://v2.tauri.app/plugin/single-instance/

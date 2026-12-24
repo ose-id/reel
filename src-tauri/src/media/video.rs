@@ -1,5 +1,6 @@
 //! Argumen ffmpeg untuk menghasilkan MP4.
 
+use super::{input_prefix, output_suffix, strings};
 use serde::Deserialize;
 
 use crate::model::{AudioStreamInfo, VideoFormat, VideoQuality, VideoResolution, VideoStreamInfo};
@@ -32,14 +33,10 @@ const NO_LIMIT: u32 = 100_000;
 const HDR_TO_SDR: &str = "zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,\
 tonemap=tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv";
 
-fn strings(items: &[&str]) -> Vec<String> {
-    items.iter().map(|item| (*item).to_string()).collect()
-}
-
 /// Piksel persegi (DV/DVD anamorfik dilebarkan), sisi pendek ≤ batas, dimensi genap, tidak
 /// memperbesar. Ekspresi ffmpeg (bukan angka dari probe) karena rotasi video HP baru
 /// diterapkan ffmpeg sebelum filter. Rumusnya sama dengan `outputDimensions` di TypeScript.
-pub fn scale_filter(resolution: VideoResolution) -> String {
+fn scale_filter(resolution: VideoResolution) -> String {
     let limit = RULES.video.resolution_limit[&resolution].unwrap_or(NO_LIMIT);
     let landscape = "gte(iw*sar,ih)";
     let width = format!(
@@ -126,16 +123,8 @@ fn aac_args(audio: Option<AudioStreamInfo>) -> Vec<String> {
 }
 
 fn input_args(job: &VideoJob) -> Vec<String> {
-    let mut args = strings(&[
-        "-hide_banner",
-        "-nostdin",
-        "-v",
-        "error",
-        "-i",
-        &job.input_path,
-        "-map",
-        "0:v:0",
-    ]);
+    let mut args = input_prefix(&job.input_path);
+    args.extend(strings(&["-map", "0:v:0"]));
     if job.has_audio {
         args.extend(strings(&["-map", "0:a:0"]));
     }
@@ -145,19 +134,16 @@ fn input_args(job: &VideoJob) -> Vec<String> {
 /// `max_muxing_queue_size`: rekaman kamera sering punya audio yang mulai lebih lambat dari
 /// video; tanpa ini ffmpeg bisa gagal "Too many packets buffered".
 fn output_args(job: &VideoJob) -> Vec<String> {
-    strings(&[
+    let mut args = strings(&[
         "-movflags",
         "+faststart",
         "-max_muxing_queue_size",
         "9999",
         "-f",
         "mp4",
-        "-progress",
-        "pipe:1",
-        "-nostats",
-        "-y",
-        &job.output_path,
-    ])
+    ]);
+    args.extend(output_suffix(&job.output_path));
+    args
 }
 
 /// Encode ulang ke MP4 (H.264/H.265 + AAC).

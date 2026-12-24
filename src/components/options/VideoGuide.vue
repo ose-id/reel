@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { VideoFormat } from '@domain/video'
 import { computed } from 'vue'
-import { t } from '../i18n'
+import { t } from '../../i18n'
 
 /** Penjelasan format video terpilih, agar pengguna tahu kapan memakai yang mana. */
 const props = defineProps<{

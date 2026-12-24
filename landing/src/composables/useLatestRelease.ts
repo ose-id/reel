@@ -1,7 +1,7 @@
 import { onMounted, readonly, ref } from 'vue'
 import { RELEASES_URL, REPO } from '@/config'
 
-export interface Release {
+interface Release {
   version: string | null
   /** Ukuran exe dalam MB; null jika belum diketahui. */
   sizeMb: number | null

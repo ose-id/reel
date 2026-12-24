@@ -1,5 +1,5 @@
-import { estimateOutputSize, type SizeRange, TYPICAL_SPEED } from './formats'
-import type { ConvertOptions, ProbedFile } from './types'
+import { estimateOutputSize, TYPICAL_SPEED } from './audio'
+import type { ConvertOptions, ProbedFile, QueueEntry, SizeRange } from './types'
 import {
   effectiveVideoFormat,
   estimateVideoSize,
@@ -11,11 +11,14 @@ import {
 /** Biaya tetap per file (menjalankan ffprobe + ffmpeg), di luar waktu encode. Diukur ±0,4 dtk. */
 export const PER_FILE_OVERHEAD_SEC = 0.4
 
+// Di bawah progress ini, ETA dari laju progress belum stabil.
+const MIN_PROGRESS_FOR_ETA = 0.05
+
 /**
  * Pekerjaan satu file: `units` dibagi kecepatan = lama encode. Satuannya tergantung jenis:
  * detik audio (audio), piksel (encode video), atau byte (salin video).
  */
-export interface WorkPlan {
+interface WorkPlan {
   /** Pekerjaan dengan key sama berbagi kecepatan terukur. */
   key: string
   units: number
@@ -63,4 +66,46 @@ export function measureRate(plan: WorkPlan, elapsedSec: number): number | null {
 export function estimateSize(file: ProbedFile, options: ConvertOptions): SizeRange {
   if (options.kind === 'audio') return estimateOutputSize(options.format, options.bitrate, file.duration, file.audio)
   return estimateVideoSize(videoInput(file, options))
+}
+
+/** Jumlahkan beberapa rentang ukuran (total antrian). */
+export function sumSizeRanges(ranges: SizeRange[]): SizeRange {
+  return ranges.reduce((total, range) => ({ min: total.min + range.min, max: total.max + range.max }), {
+    min: 0,
+    max: 0,
+  })
+}
+
+/** Kecepatan yang terukur di komputer ini, per jenis pekerjaan (`WorkPlan.key`). */
+export type MeasuredRates = Record<string, number>
+
+/**
+ * Sisa waktu satu file (detik). Sebelum mulai memakai kecepatan; saat diproses memakai laju
+ * progress. `now` hanya dibaca untuk file yang sedang diproses, supaya pemanggil reaktif
+ * tidak menghitung ulang file lain setiap detak jam.
+ */
+export function remainingSeconds(
+  entry: QueueEntry,
+  options: ConvertOptions,
+  rates: MeasuredRates,
+  now: () => number,
+): number {
+  const plan = planWork(entry, options)
+  const estimate = estimateSeconds(plan, rates[plan.key])
+  if (entry.status !== 'processing' || !entry.startedAt) return estimate
+  const elapsed = (now() - entry.startedAt) / 1000
+  if (entry.progress >= MIN_PROGRESS_FOR_ETA) return (elapsed * (1 - entry.progress)) / entry.progress
+  return Math.max(0, estimate - elapsed)
+}
+
+/** Catat kecepatan dari file yang baru selesai, untuk perkiraan file berikutnya. */
+export function recordRate(rates: MeasuredRates, entry: QueueEntry, options: ConvertOptions): void {
+  // Ada note = pekerjaan berbeda dari rencana (mis. salin gagal lalu encode), jangan diukur.
+  if (entry.note || !entry.startedAt || !entry.finishedAt) return
+  const plan = planWork(entry, options)
+  const rate = measureRate(plan, (entry.finishedAt - entry.startedAt) / 1000)
+  if (!rate) return
+  const previous = rates[plan.key]
+  // Rata-rata dengan pengukuran sebelumnya supaya satu file aneh tidak terlalu berpengaruh.
+  rates[plan.key] = previous ? (previous + rate) / 2 : rate
 }

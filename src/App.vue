@@ -1,20 +1,18 @@
 <script setup lang="ts">
-import { AUDIO_FORMAT_INFO } from '@domain/formats'
 import { VIDEO_EXTENSIONS } from '@domain/types'
-import { computed } from 'vue'
 import ActionBar from './components/ActionBar.vue'
 import DropOverlay from './components/DropOverlay.vue'
 import EmptyState from './components/EmptyState.vue'
 import LanguageSwitch from './components/LanguageSwitch.vue'
-import OptionsPanel from './components/OptionsPanel.vue'
+import OptionsPanel from './components/options/OptionsPanel.vue'
 import QueueTable from './components/queue/QueueTable.vue'
 import ToastStack from './components/ToastStack.vue'
 import AppLogo from './components/ui/AppLogo.vue'
 import { useConverter } from './composables/useConverter'
 import { useFileDrop } from './composables/useFileDrop'
 import { useQueueEstimates } from './composables/useQueueEstimates'
+import { useStatusText } from './composables/useStatusText'
 import { t } from './i18n'
-import { formatEta } from './utils/format'
 
 const ACCEPTED_FORMATS = VIDEO_EXTENSIONS.map((ext) => ext.slice(1).toUpperCase())
 const ACCEPTED_LABEL = ACCEPTED_FORMATS.join(', ')
@@ -24,41 +22,22 @@ const { queue, running, cancelling, adding, options, stats, canStart, openableDi
 
 const { dragging } = useFileDrop(converter.addPaths)
 
-const outputSummary = computed(() => {
-  const { summary, video } = t.value
-  if (options.kind === 'video') {
-    const { label } = video.formats[options.videoFormat]
-    if (options.videoFormat === 'copy') return summary.copy(label)
-    const quality = video.qualities[options.videoQuality].toLowerCase()
-    const resolution = options.videoResolution === 'source' ? '' : `, ${options.videoResolution}p`
-    return `${label}, ${quality}${resolution}`
-  }
-  const info = AUDIO_FORMAT_INFO[options.format]
-  return info.lossless ? summary.lossless(info.label) : `${info.label} ${options.bitrate} kbps`
-})
+const { rowEstimate, remainingTotal, pendingSize } = useQueueEstimates(
+  queue,
+  converter.pending,
+  options,
+  converter.measuredRates,
+  running,
+)
 
-const {
-  rows: estimateRows,
+const { outputSummary, statusLine } = useStatusText({
+  options,
+  stats,
+  running,
+  adding,
+  addingProgress: converter.addingProgress,
   remainingTotal,
   pendingSize,
-} = useQueueEstimates(queue, options, converter.measuredRates, running)
-
-const statusLine = computed(() => {
-  const s = stats.value
-  const text = t.value.statusLine
-  const eta = formatEta(remainingTotal.value)
-  if (adding.value) {
-    const { done, total } = converter.addingProgress.value
-    return total > 1 ? text.readingOf(done, total) : text.reading
-  }
-  if (s.total === 0) return text.empty
-  if (running.value && s.current > 0) return text.processing(s.current, s.total, eta)
-  const parts = [text.files(s.total)]
-  if (s.done) parts.push(text.done(s.done))
-  if (s.failed) parts.push(text.failed(s.failed))
-  if (s.cancelled) parts.push(text.cancelled(s.cancelled))
-  if (s.done < s.total) parts.push(text.estimate(pendingSize.value ?? '-', eta))
-  return parts.join(' · ')
 })
 </script>
 
@@ -84,7 +63,7 @@ const statusLine = computed(() => {
         <QueueTable
           v-else
           :entries="queue"
-          :estimates="estimateRows"
+          :estimate-for="rowEstimate"
           :locked="running || adding"
           :has-finished="stats.done > 0"
           @remove="converter.removeEntry"

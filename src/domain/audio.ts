@@ -1,8 +1,9 @@
 import rules from '@shared/rules.json'
 import type { AudioFormat } from '../bindings/AudioFormat'
 import type { AudioStreamInfo } from '../bindings/AudioStreamInfo'
+import type { SizeRange } from './types'
 
-export type { AudioFormat, AudioStreamInfo }
+export type { AudioFormat }
 
 export const AUDIO_FORMATS = ['mp3', 'm4a', 'wav', 'flac'] as const satisfies readonly AudioFormat[]
 
@@ -44,13 +45,8 @@ export function wavTarget(source: AudioStreamInfo): AudioStreamInfo {
 }
 
 /** Ukuran data audio WAV (byte) untuk durasi tertentu. */
-export function wavDataBytes(target: AudioStreamInfo, durationSec: number): number {
+function wavDataBytes(target: AudioStreamInfo, durationSec: number): number {
   return target.sampleRate * target.channels * WAV.bytesPerSample * Math.max(0, durationSec)
-}
-
-export interface SizeRange {
-  min: number
-  max: number
 }
 
 /**
@@ -64,30 +60,21 @@ export function estimateOutputSize(
   audio: AudioStreamInfo | null = null,
 ): SizeRange {
   const seconds = Math.max(0, durationSec)
-  if (format === 'wav') {
-    if (audio) {
-      const bytes = wavDataBytes(wavTarget(audio), seconds)
-      return { min: bytes, max: bytes }
-    }
-    return { min: WAV_BYTES_PER_SEC.min * seconds, max: WAV_BYTES_PER_SEC.max * seconds }
-  }
+  if (format === 'wav') return pcmRange(audio && wavTarget(audio), seconds)
   if (format === 'flac') {
     // FLAC menyimpan channel & sample rate asli (tidak di-downmix seperti WAV).
-    const pcm = audio
-      ? { min: wavDataBytes(audio, seconds), max: wavDataBytes(audio, seconds) }
-      : { min: WAV_BYTES_PER_SEC.min * seconds, max: WAV_BYTES_PER_SEC.max * seconds }
+    const pcm = pcmRange(audio, seconds)
     return { min: pcm.min * FLAC_RATIO.min, max: pcm.max * FLAC_RATIO.max }
   }
   const bytes = ((bitrate * 1000) / 8) * seconds
   return { min: bytes, max: bytes }
 }
 
-/** Jumlahkan beberapa rentang ukuran (total antrian). */
-export function sumSizeRanges(ranges: SizeRange[]): SizeRange {
-  return ranges.reduce((total, range) => ({ min: total.min + range.min, max: total.max + range.max }), {
-    min: 0,
-    max: 0,
-  })
+/** Ukuran PCM (byte): pasti jika bentuk audionya diketahui, selain itu rentang stereo 44,1–48 kHz. */
+function pcmRange(audio: AudioStreamInfo | null, seconds: number): SizeRange {
+  if (!audio) return { min: WAV_BYTES_PER_SEC.min * seconds, max: WAV_BYTES_PER_SEC.max * seconds }
+  const bytes = wavDataBytes(audio, seconds)
+  return { min: bytes, max: bytes }
 }
 
 /**

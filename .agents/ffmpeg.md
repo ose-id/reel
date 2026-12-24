@@ -58,7 +58,7 @@ Output selalu MP4 (`-movflags +faststart`, `-max_muxing_queue_size 9999`).
 1. `src-tauri/src/model.rs`: tambah varian `AudioFormat`.
 2. `shared/rules.json`: ekstensi file.
 3. `media/audio.rs`: argumen di `codec_args` (cek `ffmpeg -encoders`).
-4. `src/domain/formats.ts` (`AUDIO_FORMATS`, label, perkiraan) dan `FormatGuide.vue`.
+4. `src/domain/audio.ts` (`AUDIO_FORMATS`, label, perkiraan) dan teksnya di `src/i18n/{en,id}.ts` (`audio.guide`). Jika format juga tampil di landing: `landing/src/utils/sizeEstimates.ts` dan file konten.
 5. Test: fixture argumen, kasus di `tests/audio.rs`, lalu `cargo test` (memperbarui `src/bindings/`).
 
 ## Menambah format atau opsi video
@@ -67,7 +67,7 @@ Output video sengaja selalu MP4.
 
 1. `model.rs` (varian enum), `shared/rules.json` (CRF, batas resolusi).
 2. `media/video.rs` (argumen).
-3. `src/domain/video.ts` (pilihan, label, perkiraan) dan `VideoGuide.vue`.
+3. `src/domain/video.ts` (pilihan, perkiraan) dan teksnya di `src/i18n/{en,id}.ts` (`video.formats`, `video.qualities`).
 4. Test di `tests/video.rs` dengan `convert_one` (decode penuh, sumber tidak berubah, tanpa `.part`) dan `assert_frames_in_order`.
 
 ## Fixture argumen

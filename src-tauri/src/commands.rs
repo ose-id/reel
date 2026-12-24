@@ -9,6 +9,7 @@ use tokio::sync::OnceCell;
 use crate::error::{AppError, Result};
 use crate::media::tools::Tools;
 use crate::model::{JobUpdate, Message, ProbeResult, QueueSummary, StartQueueRequest};
+use crate::notification;
 use crate::queue::{self, QueueRunner};
 use crate::validate;
 
@@ -18,24 +19,22 @@ pub struct AppState {
     tools: OnceCell<Tools>,
 }
 
+fn tools_unavailable(err: impl std::fmt::Display) -> AppError {
+    AppError::from(Message::ToolsUnavailable {
+        detail: err.to_string(),
+    })
+}
+
 /// FFmpeg yang siap dipakai. Pada rilis portable, panggilan pertama mengekstraknya.
 pub async fn tools(app: &AppHandle) -> Result<Tools> {
     let state = app.state::<AppState>();
-    let data_dir = app.path().app_local_data_dir().map_err(|err| {
-        AppError::from(Message::ToolsUnavailable {
-            detail: err.to_string(),
-        })
-    })?;
+    let data_dir = app.path().app_local_data_dir().map_err(tools_unavailable)?;
     let tools = state
         .tools
         .get_or_try_init(|| async {
             tokio::task::spawn_blocking(move || Tools::prepare(&data_dir))
                 .await
-                .map_err(|err| {
-                    AppError::from(Message::ToolsUnavailable {
-                        detail: err.to_string(),
-                    })
-                })?
+                .map_err(tools_unavailable)?
         })
         .await?;
     Ok(tools.clone())
@@ -62,7 +61,7 @@ pub async fn start_queue(
         })
         .await?;
     // Notifikasi tambahan saja; hasil antrian tetap dikembalikan walau gagal ditampilkan.
-    let (title, body) = summary.notification(request.locale);
+    let (title, body) = notification::text(&summary, request.locale);
     let _ = app.notification().builder().title(title).body(body).show();
     Ok(summary)
 }

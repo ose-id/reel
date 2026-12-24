@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { t } from '../i18n'
-import IconDrop from './ui/IconDrop.vue'
+import DropIcon from './ui/DropIcon.vue'
 
 /** Lapisan penuh jendela yang muncul saat file sedang di-drag ke aplikasi. */
 defineProps<{ acceptedLabel: string; blocked: boolean }>()
@@ -11,7 +11,7 @@ defineProps<{ acceptedLabel: string; blocked: boolean }>()
     <div
       class="flex flex-1 flex-col items-center justify-center border-2 border-dashed border-zinc-900 text-center dark:border-zinc-100"
     >
-      <IconDrop class="size-12" :class="{ 'text-zinc-400': blocked }" :animated="!blocked" />
+      <DropIcon class="size-12" :class="{ 'text-zinc-400': blocked }" :animated="!blocked" />
       <p class="mt-4 text-xl font-semibold">
         {{ blocked ? t.overlay.blocked : t.overlay.release }}
       </p>

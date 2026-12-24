@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { AUDIO_BITRATES, AUDIO_FORMAT_INFO, AUDIO_FORMATS, type AudioBitrate, type AudioFormat } from '@domain/formats'
+import { AUDIO_BITRATES, AUDIO_FORMAT_INFO, AUDIO_FORMATS, type AudioBitrate, type AudioFormat } from '@domain/audio'
 import { computed } from 'vue'
-import { t } from '../i18n'
-import FormatGuide from './FormatGuide.vue'
-import OptionSection from './ui/OptionSection.vue'
-import SegmentedControl from './ui/SegmentedControl.vue'
+import { t } from '../../i18n'
+import OptionSection from '../ui/OptionSection.vue'
+import SegmentedControl from '../ui/SegmentedControl.vue'
+import AudioGuide from './AudioGuide.vue'
 
 /** Opsi untuk hasil audio: format, bitrate (lossy saja), dan penjelasan format. */
 defineProps<{
@@ -32,6 +32,6 @@ const formatLabel = computed(() => AUDIO_FORMAT_INFO[format.value].label)
   </OptionSection>
 
   <OptionSection :title="t.guide.about(formatLabel)">
-    <FormatGuide :format="format" :bitrate="bitrate" :queue-size="queueSize" />
+    <AudioGuide :format="format" :bitrate="bitrate" :queue-size="queueSize" />
   </OptionSection>
 </template>

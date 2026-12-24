@@ -17,7 +17,7 @@ Aplikasi memproses file lokal dan menjalankan binary eksternal, jadi batas webvi
 
 - Navigasi webview dibatasi ke halaman aplikasi (`window.rs`).
 - Plugin single-instance, didaftarkan pertama.
-- Proses ffmpeg dalam Windows Job Object (`win32job`, `process_job.rs`), ikut mati jika aplikasi mati.
+- Proses ffmpeg dalam Windows Job Object (`win32job`, `child_guard.rs`), ikut mati jika aplikasi mati.
 - FFmpeg bawaan diverifikasi SHA-256 saat diekstrak; skrip build mengunci SHA-256 arsip unduhan.
 - `open_folder` hanya untuk folder yang ada.
 

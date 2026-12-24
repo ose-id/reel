@@ -5,7 +5,7 @@ export type MeadowLayer = 'back' | 'front'
 /** Angka per helai: x, y, panjang, condong, r, g, b, lebar, fase, awal, akhir. */
 export const BLADE_STRIDE = 11
 
-export interface HillGeometry {
+interface HillGeometry {
   /** Tanah sebagai triangle strip: x, y, r, g, b. */
   ground: Float32Array
   blades: Float32Array

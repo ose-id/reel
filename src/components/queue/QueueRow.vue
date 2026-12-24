@@ -1,13 +1,16 @@
 <script setup lang="ts">
-import type { JobStatus } from '@domain/types'
+import type { JobStatus, QueueEntry } from '@domain/types'
 import { computed } from 'vue'
-import type { QueueEntry } from '../../composables/useConverter'
 import type { RowEstimate } from '../../composables/useQueueEstimates'
 import { t, translateMessage } from '../../i18n'
 import { fileName, formatBytes, formatDuration, formatVideoInfo } from '../../utils/format'
 import { QUEUE_GRID } from './columns'
 
-const props = defineProps<{ entry: QueueEntry; estimate?: RowEstimate; removable: boolean }>()
+const props = defineProps<{
+  entry: QueueEntry
+  estimateFor: (entry: QueueEntry) => RowEstimate
+  removable: boolean
+}>()
 const emit = defineEmits<{ remove: [id: string] }>()
 
 const STATUS_CLASS: Record<JobStatus, string> = {
@@ -18,6 +21,8 @@ const STATUS_CLASS: Record<JobStatus, string> = {
   cancelled: 'text-amber-700 dark:text-amber-400',
 }
 
+// Di `computed` milik baris ini: perubahan file lain tidak menggambar ulang baris ini.
+const estimate = computed(() => props.estimateFor(props.entry))
 const percent = computed(() => Math.round(props.entry.progress * 100))
 const isProcessing = computed(() => props.entry.status === 'processing')
 
@@ -32,7 +37,11 @@ const details = computed(() => {
 </script>
 
 <template>
-  <li class="group relative items-start py-2" :class="QUEUE_GRID">
+  <!-- content-visibility: baris di luar layar tidak ditata atau digambar (antrian bisa ribuan file). -->
+  <li
+    class="group relative items-start py-2 [contain-intrinsic-size:auto_49px] [content-visibility:auto]"
+    :class="QUEUE_GRID"
+  >
     <div class="min-w-0">
       <p class="truncate" :title="entry.path">{{ entry.name }}</p>
       <p class="truncate text-xs text-zinc-500 tabular-nums">
@@ -49,11 +58,10 @@ const details = computed(() => {
       </p>
     </div>
     <span class="text-right text-zinc-500 tabular-nums">{{ formatDuration(entry.duration) }}</span>
-    <div v-if="estimate" class="text-right tabular-nums" :title="estimate.actual ? t.table.actual : t.table.estimated">
+    <div class="text-right tabular-nums" :title="estimate.actual ? t.table.actual : t.table.estimated">
       <p :class="estimate.actual ? '' : 'text-zinc-600 dark:text-zinc-400'">{{ estimate.size }}</p>
       <p class="text-xs text-zinc-500">{{ estimate.time }}</p>
     </div>
-    <span v-else />
     <span class="tabular-nums" :class="STATUS_CLASS[entry.status]">
       {{ isProcessing ? `${percent}%` : t.status[entry.status] }}
     </span>

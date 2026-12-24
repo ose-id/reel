@@ -1,16 +1,23 @@
-import { onBeforeUnmount, onMounted, type ShallowRef } from 'vue'
-import type { MeadowLayer } from '@/utils/meadow'
-import { createMeadowRenderer, type MeadowRenderer, type Pointer } from '@/utils/meadowRenderer'
+import { onBeforeUnmount, type ShallowRef, watch } from 'vue'
+import type { MeadowLayer } from '@/utils/meadow/geometry'
+import { createMeadowRenderer, type MeadowRenderer, type Pointer } from '@/utils/meadow/renderer'
+import { useInView } from './useInView'
 import { useFrameLoop } from './useLoop'
 import { pointerPosition } from './usePointer'
 
 // Rumput tidak butuh setajam teks; dibatasi agar ringan di layar berkerapatan tinggi.
-const MAX_SCALE = 1.5
+const DEFAULT_MAX_SCALE = 1.5
+/** Geometri dibuat sedikit sebelum terlihat, bukan semuanya saat halaman dibuka. */
+const PRELOAD_MARGIN = '400px'
 /** Porsi jarak yang ditempuh tiap frame; di bawah 1 membuat rumput bergerak dengan kelembaman. */
 const FOLLOW = 0.14
 
 /** Padang rumput bergerak di `canvas`: tertiup angin dan menyingkir dari kursor atau jari. */
-export function useMeadow(canvas: Readonly<ShallowRef<HTMLCanvasElement | null>>, layer: MeadowLayer): void {
+export function useMeadow(
+  canvas: Readonly<ShallowRef<HTMLCanvasElement | null>>,
+  layer: MeadowLayer,
+  maxScale = DEFAULT_MAX_SCALE,
+): void {
   let renderer: MeadowRenderer | null = null
   let observer: ResizeObserver | undefined
   let lastTime = 0
@@ -32,16 +39,31 @@ export function useMeadow(canvas: Readonly<ShallowRef<HTMLCanvasElement | null>>
     pointer.strength += (inside - pointer.strength) * FOLLOW
   }
 
-  onMounted(() => {
+  const near = useInView(canvas, PRELOAD_MARGIN)
+  /** Ukuran berubah saat jauh dari layar; dibangun ulang nanti saja. */
+  let stale = false
+
+  function fit(element: HTMLCanvasElement) {
+    const { clientWidth, clientHeight } = element
+    if (!clientWidth || !clientHeight) return
+    stale = false
+    renderer?.resize(clientWidth, clientHeight, Math.min(window.devicePixelRatio, maxScale))
+    renderer?.draw(lastTime, pointer)
+  }
+
+  watch(near, (visible) => {
     const element = canvas.value
-    if (!element) return
+    if (!visible || !element) return
+    if (renderer) {
+      if (stale) fit(element)
+      return
+    }
     renderer = createMeadowRenderer(element, layer)
     if (!renderer) return
+    // Observer selalu memanggil sekali saat mulai, jadi ukuran awal ikut diatur di sini.
     observer = new ResizeObserver(() => {
-      const { clientWidth, clientHeight } = element
-      if (!clientWidth || !clientHeight) return
-      renderer?.resize(clientWidth, clientHeight, Math.min(window.devicePixelRatio, MAX_SCALE))
-      renderer?.draw(lastTime, pointer)
+      if (near.value) fit(element)
+      else stale = true
     })
     observer.observe(element)
   })

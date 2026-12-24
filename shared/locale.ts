@@ -1,7 +1,7 @@
 // Pilihan bahasa, dipakai aplikasi dan landing page. Default Inggris.
 import { ref, watchEffect } from 'vue'
 
-export type Locale = 'en' | 'id'
+type Locale = 'en' | 'id'
 
 export const LOCALE_OPTIONS: { value: Locale; label: string }[] = [
   { value: 'en', label: 'EN' },

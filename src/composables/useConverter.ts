@@ -1,24 +1,10 @@
-import { measureRate, planWork } from '@domain/estimate'
-import type { ConvertOptions, JobStatus, JobUpdate, Message, ProbedFile, RejectedFile } from '@domain/types'
+import { type MeasuredRates, recordRate } from '@domain/estimate'
+import type { ConvertOptions, JobUpdate, Message, QueueEntry, RejectedFile } from '@domain/types'
 import { locale } from '@shared/locale'
 import { computed, reactive, ref } from 'vue'
 import { api } from '../api'
 import { t, translateMessage } from '../i18n'
 import { useToasts } from './useToasts'
-
-export interface QueueEntry extends ProbedFile {
-  id: string
-  status: JobStatus
-  progress: number
-  error?: Message
-  /** Keterangan dari Rust, mis. mode salin yang terpaksa encode ulang. */
-  note?: Message
-  outputPath?: string
-  outputSize?: number
-  /** Waktu (ms epoch) mulai & selesai diproses, untuk ETA dan kecepatan terukur. */
-  startedAt?: number
-  finishedAt?: number
-}
 
 const MAX_REJECTED_IN_TOAST = 3
 const PROBE_BATCH_SIZE = 100
@@ -60,15 +46,10 @@ export function useConverter() {
     return result
   })
 
-  /**
-   * Kecepatan yang benar-benar terukur di komputer ini, per jenis pekerjaan (WorkPlan.key),
-   * menggantikan kecepatan tipikal untuk perkiraan waktu.
-   */
-  const measuredRates = reactive<Record<string, number>>({})
+  /** Kecepatan yang benar-benar terukur, menggantikan kecepatan tipikal untuk perkiraan waktu. */
+  const measuredRates = reactive<MeasuredRates>({})
 
-  function applyUpdate(update: JobUpdate): void {
-    const entry = queue.value.find((item) => item.id === update.id)
-    if (!entry) return
+  function applyUpdate(entry: QueueEntry, update: JobUpdate): void {
     entry.status = update.status
     entry.progress = update.progress
     entry.error = update.error
@@ -79,13 +60,7 @@ export function useConverter() {
     if (update.status === 'processing' && !entry.startedAt) entry.startedAt = Date.now()
     if (update.status === 'done' && entry.startedAt) {
       entry.finishedAt = Date.now()
-      // Ada note = pekerjaan berbeda dari rencana (mis. salin gagal lalu encode), jangan diukur.
-      if (update.note) return
-      const plan = planWork(entry, options)
-      const rate = measureRate(plan, (entry.finishedAt - entry.startedAt) / 1000)
-      const previous = measuredRates[plan.key]
-      // Rata-rata dengan pengukuran sebelumnya supaya satu file aneh tidak terlalu berpengaruh.
-      if (rate) measuredRates[plan.key] = previous ? (previous + rate) / 2 : rate
+      recordRate(measuredRates, entry, options)
     }
   }
 
@@ -173,7 +148,12 @@ export function useConverter() {
         options: { ...options },
         locale: locale.value,
       }
-      const summary = await api.startQueue(request, applyUpdate)
+      // Peta id → entry: antrian bisa ribuan file, jadi jangan mencari ulang di tiap pesan.
+      const byId = new Map(items.map((item) => [item.id, item]))
+      const summary = await api.startQueue(request, (update) => {
+        const entry = byId.get(update.id)
+        if (entry) applyUpdate(entry, update)
+      })
       if (summary.lastOutputDir) lastOutputDir.value = summary.lastOutputDir
       show(t.value.toasts.finished(t.value.result(summary)), summary.failed > 0 ? 'error' : 'success')
     } catch (err) {
@@ -187,6 +167,11 @@ export function useConverter() {
   async function cancel(): Promise<void> {
     if (!running.value) return
     cancelling.value = true
+    // Tandai yang menunggu sekaligus. Pesan Rust menyusul satu per file dan tidak mengubah apa pun
+    // lagi, jadi membatalkan ribuan file tidak membuat UI macet.
+    for (const item of queue.value) {
+      if (item.status === 'waiting') item.status = 'cancelled'
+    }
     await api.cancel()
   }
 
@@ -211,6 +196,7 @@ export function useConverter() {
     adding,
     addingProgress,
     options,
+    pending,
     canStart,
     stats,
     measuredRates,

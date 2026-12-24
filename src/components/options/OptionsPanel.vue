@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import type { AudioBitrate, AudioFormat } from '@domain/formats'
+import type { AudioBitrate, AudioFormat } from '@domain/audio'
 import type { OutputKind } from '@domain/types'
 import type { VideoFormat, VideoQuality, VideoResolution } from '@domain/video'
 import { computed } from 'vue'
-import { t } from '../i18n'
+import { t } from '../../i18n'
+import BaseButton from '../ui/BaseButton.vue'
+import OptionSection from '../ui/OptionSection.vue'
+import SegmentedControl from '../ui/SegmentedControl.vue'
 import AudioOptions from './AudioOptions.vue'
-import BaseButton from './ui/BaseButton.vue'
-import OptionSection from './ui/OptionSection.vue'
-import SegmentedControl from './ui/SegmentedControl.vue'
 import VideoOptions from './VideoOptions.vue'
 
 defineProps<{

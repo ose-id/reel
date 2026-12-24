@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { t } from '../i18n'
 import BaseButton from './ui/BaseButton.vue'
 import DotGrid from './ui/DotGrid.vue'
-import IconDrop from './ui/IconDrop.vue'
+import DropIcon from './ui/DropIcon.vue'
 
 const props = defineProps<{
   /** Format video yang diterima, mis. ['MP4', 'MKV']. */
@@ -33,7 +33,7 @@ const steps = computed(() => {
         <div
           class="flex size-16 items-center justify-center border border-zinc-300 bg-white text-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
         >
-          <IconDrop class="size-8" :animated="!busy" />
+          <DropIcon class="size-8" :animated="!busy" />
         </div>
 
         <p class="mt-5 text-xl font-semibold">{{ busy ? t.empty.reading : t.empty.drop }}</p>

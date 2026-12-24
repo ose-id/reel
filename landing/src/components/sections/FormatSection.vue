@@ -1,18 +1,23 @@
 <script setup lang="ts">
+import { AUDIO_FORMAT_INFO } from '@domain/audio'
 import { computed, ref } from 'vue'
+import SectionBlock from '@/components/ui/SectionBlock.vue'
+import SizeBars from '@/components/visuals/SizeBars.vue'
 import { content } from '@/content'
 import { vReveal } from '@/directives/reveal'
-import { audioSize, videoSize } from '@/utils/size'
-import SectionBlock from './ui/SectionBlock.vue'
-import SizeBars from './ui/SizeBars.vue'
+import { audioSize, videoSize } from '@/utils/sizeEstimates'
 
 /** Kalkulator ukuran: pengunjung mengatur panjang rekaman, ukuran tiap pilihan ikut berubah. */
-const PRESET_MINUTES = [4, 45, 120]
+const PRESETS = [
+  { id: 'song', minutes: 4 },
+  { id: 'lecture', minutes: 45 },
+  { id: 'event', minutes: 120 },
+] as const
 const minutes = ref(45)
 
 const audioRows = computed(() =>
   (['mp3', 'm4a', 'flac', 'wav'] as const).map((format) => ({
-    name: format.toUpperCase(),
+    name: AUDIO_FORMAT_INFO[format].label,
     note: content.value.formats.audio[format],
     size: audioSize(format, minutes.value * 60),
   })),
@@ -41,15 +46,15 @@ const videoRows = computed(() => {
       </label>
       <div class="flex flex-wrap gap-2">
         <button
-          v-for="(preset, index) in PRESET_MINUTES"
-          :key="preset"
+          v-for="preset in PRESETS"
+          :key="preset.id"
           type="button"
-          :aria-pressed="minutes === preset"
+          :aria-pressed="minutes === preset.minutes"
           class="cursor-pointer px-3 py-2 text-sm ring-1 ring-white/25 ring-inset transition-colors"
-          :class="minutes === preset ? 'bg-white text-ink' : 'hover:bg-white/10'"
-          @click="minutes = preset"
+          :class="minutes === preset.minutes ? 'bg-white text-ink' : 'hover:bg-white/10'"
+          @click="minutes = preset.minutes"
         >
-          {{ content.formats.presets[index] }}
+          {{ content.formats.presets[preset.id] }}
         </button>
       </div>
     </div>

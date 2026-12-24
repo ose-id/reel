@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { watchEffect } from 'vue'
-import DownloadSection from './components/DownloadSection.vue'
-import FaqSection from './components/FaqSection.vue'
-import FormatSection from './components/FormatSection.vue'
-import HeroSection from './components/HeroSection.vue'
-import SiteFooter from './components/SiteFooter.vue'
-import SiteHeader from './components/SiteHeader.vue'
-import SupportSection from './components/SupportSection.vue'
-import UseCaseSection from './components/UseCaseSection.vue'
+import SiteFooter from './components/layout/SiteFooter.vue'
+import SiteHeader from './components/layout/SiteHeader.vue'
+import DownloadSection from './components/sections/DownloadSection.vue'
+import FaqSection from './components/sections/FaqSection.vue'
+import FormatSection from './components/sections/FormatSection.vue'
+import HeroSection from './components/sections/HeroSection.vue'
+import SupportSection from './components/sections/SupportSection.vue'
+import UseCaseSection from './components/sections/UseCaseSection.vue'
 import { content } from './content'
 
 // Judul tab dan deskripsi mengikuti bahasa yang dipilih.

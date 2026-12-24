@@ -114,7 +114,6 @@ pub struct ProbedFile {
 #[derive(Debug, Clone, Serialize, TS)]
 #[ts(export)]
 pub struct RejectedFile {
-    pub path: String,
     pub name: String,
     pub reason: Message,
 }
@@ -276,19 +275,4 @@ pub struct QueueSummary {
     pub cancelled: u32,
     /// Folder output terakhir yang berhasil ditulis, untuk tombol "Buka folder output".
     pub last_output_dir: Option<String>,
-}
-
-impl QueueSummary {
-    /// Judul dan isi notifikasi Windows, mis. "3 succeeded, 1 failed, 1 cancelled".
-    pub fn notification(&self, locale: Locale) -> (&'static str, String) {
-        let (title, succeeded, failed, cancelled) = match locale {
-            Locale::En => ("Conversion finished", "succeeded", "failed", "cancelled"),
-            Locale::Id => ("Konversi selesai", "berhasil", "gagal", "dibatalkan"),
-        };
-        let mut body = format!("{} {succeeded}, {} {failed}", self.succeeded, self.failed);
-        if self.cancelled > 0 {
-            body.push_str(&format!(", {} {cancelled}", self.cancelled));
-        }
-        (title, body)
-    }
 }

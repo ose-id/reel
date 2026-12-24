@@ -109,7 +109,7 @@ pub async fn capture(binary: &Path, args: &[String], cancel: &CancellationToken)
 }
 
 /// Ubah stderr ffmpeg menjadi pesan yang bisa dipahami pengguna.
-pub fn describe_error(stderr: &str, code: Option<i32>) -> Message {
+fn describe_error(stderr: &str, code: Option<i32>) -> Message {
     let text = stderr.trim();
     let lower = text.to_lowercase();
     let known = [

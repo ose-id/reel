@@ -1,21 +1,24 @@
-import type { SizeRange } from '@domain/formats'
+import type { SizeRange } from '@domain/types'
 import type { VideoStreamInfo } from '@domain/video'
 import { t } from '../i18n'
 
 /** Angka dengan pemisah desimal sesuai bahasa aktif. */
 const decimal = (value: string) => value.replace('.', t.value.decimal)
 
+/** Rentang sesempit ini cukup ditampilkan sebagai satu angka. */
+const isSingleValue = ({ min, max }: SizeRange) => max - min < max * 0.05
+
 /** "±1,4 MB" untuk perkiraan tunggal, "5,3 MB–8,1 MB" untuk rentang. */
 export function formatSizeRange({ min, max }: SizeRange): string {
   if (max <= 0) return '-'
-  if (max - min < max * 0.05) return `±${formatBytes((min + max) / 2)}`
+  if (isSingleValue({ min, max })) return `±${formatBytes((min + max) / 2)}`
   return `${formatBytes(min)}–${formatBytes(max)}`
 }
 
 /** Angka MB tanpa satuan, untuk tabel ringkas: "1,4" atau "10,1–11,0". */
 export function formatMegabytes({ min, max }: SizeRange): string {
   const mb = (bytes: number) => decimal((bytes / 1024 ** 2).toFixed(1))
-  return max - min < max * 0.05 ? mb((min + max) / 2) : `${mb(min)}–${mb(max)}`
+  return isSingleValue({ min, max }) ? mb((min + max) / 2) : `${mb(min)}–${mb(max)}`
 }
 
 export function formatBytes(bytes: number): string {

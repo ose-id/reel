@@ -8,9 +8,9 @@ import {
   type VideoResolution,
 } from '@domain/video'
 import { computed } from 'vue'
-import { t } from '../i18n'
-import OptionSection from './ui/OptionSection.vue'
-import SegmentedControl from './ui/SegmentedControl.vue'
+import { t } from '../../i18n'
+import OptionSection from '../ui/OptionSection.vue'
+import SegmentedControl from '../ui/SegmentedControl.vue'
 import VideoGuide from './VideoGuide.vue'
 
 /** Opsi untuk hasil video MP4: codec (atau salin), kualitas, resolusi, dan penjelasan. */

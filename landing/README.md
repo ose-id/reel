@@ -12,9 +12,10 @@ bun run landing:build
 
 - Page text: `src/content/en.ts` and `id.ts` (same shape, checked by TypeScript). Language choice is shared with the app (`shared/locale.ts`); English is the default.
 - Repo and release links: `src/config.ts`.
-- `src/components/ui/`: reusable pieces (buttons, section heading, cards, illustrations, grass).
+- `src/components/`: `layout/` (header, footer), `sections/` (one per page section), `visuals/` (grass, butterflies, app tour, illustrations, size bars), `ui/` (buttons and other small reusable controls).
 - The download button takes the exe from the latest GitHub release (`composables/useLatestRelease.ts`); if the API is unreachable it links to the release page.
-- The grass is drawn with WebGL2 (`utils/meadow.ts` shapes it, `utils/meadowRenderer.ts` animates the wind). Hill shapes and colors are in `HILLS`.
+- The grass is drawn with WebGL2 (`utils/meadow/geometry.ts` shapes it, `utils/meadow/renderer.ts` animates the wind, built only when a meadow nears the screen). Hill shapes and colors are in `HILLS`.
+- The size calculator (`utils/sizeEstimates.ts`) uses the app's own formulas.
 - Appear-on-scroll: the `v-reveal` directive (`directives/reveal.ts`).
 - The logo comes from `src/assets/`, the hero tour from real app screenshots in `docs/tour/<lang>-<step>.png`.
 

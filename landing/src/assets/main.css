@@ -21,6 +21,8 @@
 
   /* Langit, malam, dan rumput: warna khas landing (aplikasi desktop tetap zinc). */
   --color-sky-brand: #1d4ae0;
+  --color-sky-top: #0f31c4;
+  --color-sky-bottom: #7eaaf0;
   --color-night: #0d2470;
   --color-ink: #0b0d12;
   --color-meadow: #0f2e07;

@@ -5,7 +5,6 @@
     "moduleResolution": "Bundler",
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "types": ["vite/client"],
-    "jsx": "preserve",
     "strict": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
@@ -16,8 +15,7 @@
       "@/*": ["./src/*"],
       "@domain/*": ["../src/domain/*"],
       "@shared/*": ["../shared/*"],
-      "@brand/*": ["../src/assets/*"],
-      "@screenshots/*": ["../docs/*"]
+      "@brand/*": ["../src/assets/*"]
     }
   },
   "include": ["src/**/*", "src/**/*.vue"]

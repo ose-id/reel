@@ -2,6 +2,7 @@
 
 use serde::Deserialize;
 
+use super::{input_prefix, output_suffix, strings};
 use crate::model::{AudioFormat, AudioStreamInfo};
 use crate::rules::RULES;
 
@@ -16,10 +17,6 @@ pub struct AudioJob {
     /// 0 = tidak diketahui.
     pub duration_sec: f64,
     pub audio: Option<AudioStreamInfo>,
-}
-
-fn strings(items: &[&str]) -> Vec<String> {
-    items.iter().map(|item| (*item).to_string()).collect()
 }
 
 /// WAV standar: PCM 16-bit, maks. stereo 48 kHz, header 44 byte tanpa metadata.
@@ -77,22 +74,9 @@ fn codec_args(job: &AudioJob) -> Vec<String> {
 
 /// Ambil trek audio pertama dari video.
 pub fn args(job: &AudioJob) -> Vec<String> {
-    let mut args = strings(&[
-        "-hide_banner",
-        "-nostdin",
-        "-v",
-        "error",
-        "-i",
-        &job.input_path,
-    ]);
+    let mut args = input_prefix(&job.input_path);
     args.extend(strings(&["-map", "0:a:0", "-vn"]));
     args.extend(codec_args(job));
-    args.extend(strings(&[
-        "-progress",
-        "pipe:1",
-        "-nostats",
-        "-y",
-        &job.output_path,
-    ]));
+    args.extend(output_suffix(&job.output_path));
     args
 }

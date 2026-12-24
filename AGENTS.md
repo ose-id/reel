@@ -61,7 +61,7 @@ Alur data: Vue → `src/api` → command → `validate` → `queue` → `jobs` �
 - **Hasil tidak boleh korup**: file bernama normal selalu lengkap. Fitur konversi baru wajib punya integration test yang men-decode penuh hasilnya.
 - **Satu sumber**: tipe lintas batas di `model.rs` (TS dihasilkan), angka aturan di `shared/rules.json`.
 - **Frontend**: pemanggilan Rust hanya lewat `src/api/`; komponen `ui/` reusable; Tailwind > `<style scoped>` > `.css`; gaya tenang, bukan "AI slop". Detail: [conventions.md](.agents/conventions.md).
-- **Bahasa**: teks UI ada di kamus (`src/i18n/`, `landing/src/content/`) dengan Inggris sebagai default dan Indonesia; Rust mengirim kode `Message`, bukan kalimat. README berbahasa Inggris; komentar dan dokumen agent berbahasa Indonesia; nama variabel dan fungsi bahasa Inggris. Komentar menjelaskan _kenapa_.
+- **Bahasa**: teks UI ada di kamus (`src/i18n/`, `landing/src/content/`) dengan Inggris sebagai default dan Indonesia; Rust mengirim kode `Message`, bukan kalimat (satu-satunya pengecualian: toast Windows di `notification.rs`). README berbahasa Inggris; komentar dan dokumen agent berbahasa Indonesia; nama variabel dan fungsi bahasa Inggris. Komentar menjelaskan _kenapa_.
 - **Kepemilikan**: pemilik, penulis, dan hak cipta adalah **OSE**, bukan nama perorangan.
 - **Versi**: rujuk dokumentasi resmi terbaru, bukan ingatan. TypeScript tetap 6.x, Tauri tetap 2.x (lihat [dependencies.md](.agents/dependencies.md)).
 - **Rilis**: setiap rilis GitHub **wajib melampirkan exe portable** beserta SHA-256 dan pemberitahuan lisensi FFmpeg. Langkah: [release.md](.agents/release.md).

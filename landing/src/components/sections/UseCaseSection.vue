@@ -1,11 +1,11 @@
 <script setup lang="ts">
+import SectionBlock from '@/components/ui/SectionBlock.vue'
+import AudioArt from '@/components/visuals/AudioArt.vue'
+import FlowDiagram from '@/components/visuals/FlowDiagram.vue'
+import QueueDemo from '@/components/visuals/QueueDemo.vue'
+import UseCaseCard from '@/components/visuals/UseCaseCard.vue'
 import { content } from '@/content'
 import { vReveal } from '@/directives/reveal'
-import AudioArt from './ui/AudioArt.vue'
-import FlowDiagram from './ui/FlowDiagram.vue'
-import QueueDemo from './ui/QueueDemo.vue'
-import SectionBlock from './ui/SectionBlock.vue'
-import UseCaseCard from './ui/UseCaseCard.vue'
 </script>
 
 <template>
