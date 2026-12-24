@@ -25,7 +25,7 @@ FFmpeg 9.1 (ffmpeg.exe, ffprobe.exe; argumen array, tanpa shell)
 | `src/domain/`                                       | Aturan dan perkiraan untuk UI (murni, dites dengan `bun test`).                                            |
 | `src/i18n/`                                         | Kamus Inggris dan Indonesia, termasuk teks tiap `Message`.                                                 |
 | `shared/locale.ts`                                  | Bahasa aktif, dipakai aplikasi dan landing.                                                                |
-| `src/composables/`, `src/components/`, `src/utils/` | State, tampilan (`components/options/`, `queue/`, `ui/`), format teks.                                                                              |
+| `src/composables/`, `src/components/`, `src/utils/` | State, tampilan (`components/options/`, `queue/`, `ui/`), format teks.                                     |
 | `shared/rules.json`                                 | Angka aturan yang dipakai UI **dan** Rust.                                                                 |
 | `shared/rules.cases.json`                           | Kasus uji aturan yang dijalankan di kedua sisi.                                                            |
 | `src-tauri/src/lib.rs`                              | Merakit plugin, state, command, dan penutupan aplikasi.                                                    |
