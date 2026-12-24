@@ -29,6 +29,8 @@ bun run landing:build
 
 Deliberately different from the desktop app: blue sky, grass, night-blue cards. Fonts: [Quintessential](https://fonts.google.com/specimen/Quintessential) for the hero and section titles, [Geomini](https://fonts.google.com/specimen/Geomini) for everything else (both OFL, self-hosted through Fontsource). Always light.
 
+Font loading: both woff2 files are preloaded (`src/head.ts`). Until they arrive, size-matched system fonts stand in so headings do not jump: [fontaine](https://github.com/made-in-common/fontaine) generates the one for Quintessential (`vite.config.ts`), and the "Reel Sans" ones are written by hand in `src/assets/main.css`. Re-measure those if the body font changes.
+
 Rules that keep it from reading as generated:
 
 - No claims, numbers, client logos or testimonials that are not real.

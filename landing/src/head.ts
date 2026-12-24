@@ -1,4 +1,7 @@
 // Tag <head> dan sitemap untuk hasil build. Teksnya diambil dari konten halaman (satu sumber).
+
+import titleFont from '@fontsource/quintessential/files/quintessential-latin-400-normal.woff2?url'
+import bodyFont from '@fontsource-variable/geomini/files/geomini-latin-wght-normal.woff2?url'
 import type { Locale } from '@shared/locale'
 import { OSE_URL, RELEASES_URL, REPO_URL, SITE_URL } from './config'
 import { en } from './content/en'
@@ -63,6 +66,10 @@ export function headTags(locale: Locale, imageVersion: string): string {
   }
 
   return [
+    // Font diunduh sejak awal, tanpa menunggu CSS selesai dibaca, supaya pergantiannya nyaris tidak terlihat.
+    ...[bodyFont, titleFont].map(
+      (href) => `<link rel="preload" href="${href}" as="font" type="font/woff2" crossorigin>`,
+    ),
     `<title>${escapeHtml(meta.title)}</title>`,
     ...names.map(([name, value]) => `<meta name="${name}" content="${escapeHtml(value)}">`),
     `<link rel="canonical" href="${url}">`,

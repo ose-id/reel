@@ -34,7 +34,8 @@ function update(targets: Iterable<HTMLElement> = elements): void {
 }
 
 function schedule(): void {
-  frame ||= requestAnimationFrame(() => {
+  if (frame) return
+  frame = requestAnimationFrame(() => {
     frame = 0
     update()
   })

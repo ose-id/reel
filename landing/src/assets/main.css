@@ -13,10 +13,29 @@
   line-gap-override: 0%;
 }
 
+/* Cadangan selama Geomini belum tiba: lebarnya disamakan (`size-adjust`, diukur dari
+   teks halaman EN dan ID), dan setelan tengah di atas dibagi `size-adjust` supaya hasilnya tetap 93% / 27%. */
+@font-face {
+  font-family: "Reel Sans fallback";
+  src: local("Segoe UI"), local("SegoeUI");
+  size-adjust: 112.1%;
+  ascent-override: 82.96%;
+  descent-override: 24.09%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Reel Sans fallback Arial";
+  src: local("Arial"), local("ArialMT");
+  size-adjust: 109.69%;
+  ascent-override: 84.78%;
+  descent-override: 24.61%;
+  line-gap-override: 0%;
+}
+
 @theme {
-  --font-sans: "Reel Sans", system-ui, -apple-system, sans-serif;
+  --font-sans: "Reel Sans", "Reel Sans fallback", "Reel Sans fallback Arial", system-ui, -apple-system, sans-serif;
   /* Huruf kaligrafi, hanya untuk judul utama dan judul bagian. */
-  --font-display: "Quintessential", Georgia, serif;
+  --font-display: "Quintessential", "Quintessential fallback", Georgia, serif;
   --font-mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
 
   /* Langit, malam, dan rumput: warna khas landing (aplikasi desktop tetap zinc). */

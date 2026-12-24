@@ -1,13 +1,21 @@
 import { resolve } from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import vue from '@vitejs/plugin-vue'
+import { FontaineTransform } from 'fontaine'
 import { defineConfig } from 'vite'
 import { SITE_URL } from './src/config.ts'
 
 export default defineConfig(({ command, isPreview }) => ({
   // Hasil build memakai path dari SITE_URL (halaman /id/ butuh path absolut); dev tetap di akar.
   base: command === 'build' || isPreview ? new URL(SITE_URL).pathname : '/',
-  plugins: [vue(), tailwindcss()],
+  plugins: [
+    vue(),
+    // Font cadangan yang ukurannya disamakan dengan font web, supaya teks tidak meloncat saat
+    // font tiba. Harus sebelum Tailwind supaya melihat `@import` font di CSS asli.
+    // Cadangan "Reel Sans" ditulis manual di main.css (nama buatan sendiri, dengan setelan tengah).
+    FontaineTransform.vite({ fallbacks: { Quintessential: ['Georgia', 'Times New Roman'] } }),
+    tailwindcss(),
+  ],
   resolve: {
     // `shared/` berada di luar workspace ini; pastikan hanya ada satu salinan Vue.
     dedupe: ['vue'],
