@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="src/assets/icon.svg" alt="Reel logo" width="112" height="112">
+  <img src="src/assets/icon.svg" alt="Reel logo" width="64" height="64">
 </p>
 
 <h1 align="center">Reel</h1>

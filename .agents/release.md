@@ -11,7 +11,7 @@ Cara membangun `.exe` portable dan merilis versi baru lewat GitHub Releases. Rep
 
 ## Versi
 
-Semantic versioning. Versi saat ini `0.x`: antarmuka dan perilaku masih bisa berubah. Sumber versi adalah `"version"` di `package.json` (dibaca `tauri.conf.json`); samakan juga `version` di `src-tauri/Cargo.toml`. Nama exe: `Reel-<versi>-portable.exe`.
+Semantic versioning, mulai `1.0.0` (rilis resmi pertama): perubahan yang memutus perilaku menaikkan angka mayor, fitur baru angka minor, perbaikan angka patch. Sumber versi adalah `"version"` di `package.json` (dibaca `tauri.conf.json`); samakan juga `version` di `src-tauri/Cargo.toml`. Nama exe: `Reel-<versi>-portable.exe`.
 
 ## Membangun
 
@@ -43,7 +43,7 @@ Uji exe hasil build dengan cara di [testing.md](testing.md) sebelum merilis.
    ```
 
    Jika exe baru dilampirkan setelah rilis dibuat: `gh release upload vX.Y.Z "release/Reel-X.Y.Z-portable.exe"`. Nama file sengaja tanpa spasi (`productName: Reel`), karena GitHub mengganti spasi dengan titik sehingga nama aset berbeda dari file lokal.
-5. Tulis SHA-256 exe di catatan rilis dan pastikan asetnya terunggah (`gh release view vX.Y.Z --json assets`). Ukuran exe ±450 MB, jauh di bawah batas 2 GB per file di GitHub.
+5. Tulis SHA-256 exe di catatan rilis dan pastikan asetnya terunggah (`gh release view vX.Y.Z --json assets`). Ukuran exe ±42 MB.
 
 ### Format catatan rilis
 

@@ -3,6 +3,7 @@ import { content } from '@/content'
 import { vReveal } from '@/directives/reveal'
 import DownloadButton from './ui/DownloadButton.vue'
 import MeadowField from './ui/MeadowField.vue'
+import MeadowLife from './ui/MeadowLife.vue'
 </script>
 
 <template>
@@ -18,6 +19,7 @@ import MeadowField from './ui/MeadowField.vue'
     <div class="relative mt-6 h-64 sm:h-80">
       <MeadowField layer="back" class="absolute inset-0" />
       <MeadowField layer="front" class="absolute inset-x-0 bottom-0 h-48 sm:h-60" />
+      <MeadowLife class="absolute inset-0" />
     </div>
   </section>
 </template>

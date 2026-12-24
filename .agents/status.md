@@ -2,9 +2,9 @@
 
 Cakupan yang sudah ada, keterbatasan yang diketahui, dan ide lanjutan. Perbarui setiap rilis.
 
-## Versi: 0.2.0 (Tauri)
+## Versi: 1.0.0 (Tauri)
 
-Migrasi dari Electron ke Tauri 2 (lihat [issue #1](https://github.com/ose-id/reel/issues/1)). v0.1.0 adalah rilis Electron terakhir.
+Migrasi dari Electron ke Tauri 2 (lihat [issue #1](https://github.com/ose-id/reel/issues/1)). v1.0.0 adalah rilis resmi pertama; v0.1.0 adalah rilis Electron.
 
 ### Sudah ada
 
@@ -27,7 +27,7 @@ Migrasi dari Electron ke Tauri 2 (lihat [issue #1](https://github.com/ose-id/ree
 - Perkiraan ukuran encode hanya kisaran kasar; perkiraan waktu sebelum mulai konservatif (diukur dengan FFmpeg 6.1.1).
 - Jika aplikasi crash, file `.part` bisa tertinggal di folder output.
 - Butuh WebView2; exe portable tidak memasangkannya.
-- Notifikasi Windows pada exe yang tidak diinstal belum diverifikasi.
+- Exe portable tidak mendaftarkan nama pengirim notifikasi ke Windows (toast tetap terkirim).
 - Exe belum ditandatangani, hanya Windows x64.
 
 ### Ide lanjutan

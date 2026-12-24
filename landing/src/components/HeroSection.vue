@@ -7,6 +7,7 @@ import AppTour from './ui/AppTour.vue'
 import ButtonLink from './ui/ButtonLink.vue'
 import DownloadButton from './ui/DownloadButton.vue'
 import MeadowField from './ui/MeadowField.vue'
+import MeadowLife from './ui/MeadowLife.vue'
 
 const release = useLatestRelease()
 const meta = computed(() => {
@@ -55,6 +56,7 @@ const meta = computed(() => {
         <AppTour />
       </div>
       <MeadowField layer="front" class="absolute inset-x-0 bottom-0 h-44 sm:h-72" />
+      <MeadowLife class="absolute inset-0" />
       <ul
         v-reveal
         :aria-label="content.hero.formatsLabel"

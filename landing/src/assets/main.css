@@ -31,6 +31,10 @@
   --animate-drop: drop 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   --animate-flow: flow 0.8s linear infinite;
   --animate-bar: bar 0.7s ease-in-out infinite alternate;
+  /* Kehidupan di padang rumput (lihat MeadowLife.vue). */
+  --animate-flutter: flutter 15s ease-in-out infinite;
+  --animate-flap: flap 0.22s ease-in-out infinite alternate;
+  --animate-pollen: pollen 9s linear infinite;
 
   @keyframes rise {
     from {
@@ -47,6 +51,39 @@
   @keyframes fill {
     from {
       scale: 0 1;
+    }
+  }
+  @keyframes flutter {
+    0%,
+    100% {
+      translate: 0 0;
+      rotate: -8deg;
+    }
+    25% {
+      translate: 60px -44px;
+      rotate: 14deg;
+    }
+    50% {
+      translate: 130px 8px;
+      rotate: 4deg;
+    }
+    75% {
+      translate: 46px -64px;
+      rotate: -16deg;
+    }
+  }
+  @keyframes flap {
+    to {
+      scale: 0.25 1;
+    }
+  }
+  @keyframes pollen {
+    15% {
+      opacity: 0.9;
+    }
+    to {
+      translate: var(--drift) -190px;
+      opacity: 0;
     }
   }
   @keyframes drop {
