@@ -3,7 +3,7 @@ import { RELEASES_URL, REPO } from '@/config'
 
 interface Release {
   version: string | null
-  /** Ukuran exe dalam MB; null jika belum diketahui. */
+  /** Ukuran exe dalam MB 1024×1024, sama dengan yang tampil di GitHub dan Windows; null jika belum diketahui. */
   sizeMb: number | null
   url: string
 }
@@ -26,7 +26,7 @@ async function load(): Promise<void> {
   const exe = data.assets.find((asset) => asset.name.endsWith('.exe'))
   release.value = {
     version: data.tag_name,
-    sizeMb: exe ? Math.round(exe.size / 1e6) : null,
+    sizeMb: exe ? exe.size / 1024 ** 2 : null,
     url: exe?.browser_download_url ?? RELEASES_URL,
   }
 }

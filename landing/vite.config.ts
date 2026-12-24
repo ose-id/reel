@@ -2,10 +2,11 @@ import { resolve } from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
+import { SITE_URL } from './src/config.ts'
 
-export default defineConfig({
-  // Path aset relatif: hasil build jalan di domain akar maupun subfolder (github.io/reel/).
-  base: './',
+export default defineConfig(({ command, isPreview }) => ({
+  // Hasil build memakai path dari SITE_URL (halaman /id/ butuh path absolut); dev tetap di akar.
+  base: command === 'build' || isPreview ? new URL(SITE_URL).pathname : '/',
   plugins: [vue(), tailwindcss()],
   resolve: {
     // `shared/` berada di luar workspace ini; pastikan hanya ada satu salinan Vue.
@@ -22,4 +23,4 @@ export default defineConfig({
     },
   },
   server: { port: 5174 },
-})
+}))

@@ -1,7 +1,8 @@
 name: Deploy landing
 
 # Jalankan manual dari tab Actions setelah Pages diaktifkan
-# (Settings → Pages → Source: GitHub Actions). Hasilnya di https://ose-id.github.io/reel/.
+# (Settings → Pages → Source: GitHub Actions). Hasilnya di https://reel.ose.web.id/
+# (domain kustom diatur di Settings → Pages, sama dengan SITE_URL di landing/src/config.ts).
 on:
   workflow_dispatch:
 

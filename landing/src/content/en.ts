@@ -5,9 +5,12 @@ export type SupportStatus = 'supported' | 'untested' | 'unsupported'
 
 export const en = {
   meta: {
-    title: 'Reel: turn camera footage into MP4 or audio',
+    title: 'Reel: convert MTS & MOV to MP4 or audio on Windows',
     description:
       'Free portable Windows app that converts MTS, MOV, MXF and other videos to MP4, or extracts their audio. Runs on your PC.',
+    // Teks preview link: WhatsApp menyarankan sekitar 80 karakter.
+    share: 'Free Windows app: camera videos to MP4 or audio. Runs on your own PC.',
+    imageAlt: 'Reel: turn camera footage into MP4 or audio, with the app converting camera recordings',
   },
   nav: {
     label: 'Page sections',

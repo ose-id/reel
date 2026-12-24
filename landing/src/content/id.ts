@@ -2,9 +2,12 @@ import type { Content } from './en'
 
 export const id: Content = {
   meta: {
-    title: 'Reel: ubah rekaman kamera jadi MP4 atau audio',
+    title: 'Reel: ubah MTS & MOV ke MP4 atau audio di Windows',
     description:
       'Aplikasi Windows portable gratis untuk mengubah MTS, MOV, MXF, dan video lain jadi MP4, atau mengambil audionya. Diproses di komputermu.',
+    // Teks preview link: WhatsApp menyarankan sekitar 80 karakter.
+    share: 'Aplikasi Windows gratis: video kamera jadi MP4 atau audio, di PC sendiri.',
+    imageAlt: 'Reel: ubah rekaman kamera menjadi MP4 atau audio, dengan aplikasi yang sedang mengonversi',
   },
   nav: {
     label: 'Bagian halaman',

@@ -43,7 +43,7 @@ Uji exe hasil build dengan cara di [testing.md](testing.md) sebelum merilis.
    ```
 
    Jika exe baru dilampirkan setelah rilis dibuat: `gh release upload vX.Y.Z "release/Reel-X.Y.Z-portable.exe"`. Nama file sengaja tanpa spasi (`productName: Reel`), karena GitHub mengganti spasi dengan titik sehingga nama aset berbeda dari file lokal.
-5. Tulis SHA-256 exe di catatan rilis dan pastikan asetnya terunggah (`gh release view vX.Y.Z --json assets`). Ukuran exe ±42 MB.
+5. Tulis SHA-256 exe di catatan rilis dan pastikan asetnya terunggah (`gh release view vX.Y.Z --json assets`). Ukuran exe ±40 MB seperti tampil di GitHub.
 
 ### Format catatan rilis
 

@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "typecheck": "vue-tsc --noEmit",
-    "build": "vue-tsc --noEmit && vite build",
+    "build": "vue-tsc --noEmit && vite build && vite build --ssr src/entry-server.ts --outDir node_modules/.ssr && bun scripts/prerender.ts",
+    "og": "bun scripts/og-image.ts",
     "preview": "vite preview"
   },
   "dependencies": {

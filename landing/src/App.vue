@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { watchEffect } from 'vue'
+import { onMounted, watch } from 'vue'
 import SiteFooter from './components/layout/SiteFooter.vue'
 import SiteHeader from './components/layout/SiteHeader.vue'
 import DownloadSection from './components/sections/DownloadSection.vue'
@@ -10,10 +10,17 @@ import SupportSection from './components/sections/SupportSection.vue'
 import UseCaseSection from './components/sections/UseCaseSection.vue'
 import { content } from './content'
 
-// Judul tab dan deskripsi mengikuti bahasa yang dipilih.
-watchEffect(() => {
-  document.title = content.value.meta.title
-  document.querySelector('meta[name="description"]')?.setAttribute('content', content.value.meta.description)
+// Judul tab dan deskripsi mengikuti bahasa yang dipilih. Hanya di browser: saat prerender
+// keduanya sudah ditulis oleh head.ts.
+onMounted(() => {
+  watch(
+    content,
+    ({ meta }) => {
+      document.title = meta.title
+      document.querySelector('meta[name="description"]')?.setAttribute('content', meta.description)
+    },
+    { immediate: true },
+  )
 })
 </script>
 

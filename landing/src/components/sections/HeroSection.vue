@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { locale } from '@shared/locale'
 import { computed } from 'vue'
 import ButtonLink from '@/components/ui/ButtonLink.vue'
 import DownloadButton from '@/components/ui/DownloadButton.vue'
@@ -12,7 +13,8 @@ import { vReveal } from '@/directives/reveal'
 const release = useLatestRelease()
 const meta = computed(() => {
   const { version, sizeMb } = release.value
-  return [version, sizeMb && `${sizeMb} MB`, ...content.value.hero.meta].filter(Boolean).join(' · ')
+  const size = sizeMb && `${sizeMb.toLocaleString(locale.value, { maximumFractionDigits: 1 })} MB`
+  return [version, size, ...content.value.hero.meta].filter(Boolean).join(' · ')
 })
 </script>
 
@@ -49,8 +51,11 @@ const meta = computed(() => {
     <!-- Screenshot diapit dua lapis rumput supaya tampak muncul dari padang. -->
     <div class="relative mt-10 sm:mt-12">
       <MeadowField layer="back" class="absolute inset-x-0 bottom-0 h-[75%]" />
-      <div v-reveal class="relative mx-auto max-w-3xl px-4 pb-28 motion-safe:animate-rise-far sm:px-6 sm:pb-36">
-        <AppTour />
+      <div v-reveal class="relative mx-auto max-w-3xl px-4 pb-28 sm:px-6 sm:pb-36">
+        <!-- Animasi masuk dipisah dari `v-reveal`: keduanya mengatur opacity dan bisa saling menahan. -->
+        <div class="motion-safe:animate-rise-far">
+          <AppTour />
+        </div>
       </div>
       <MeadowField layer="front" class="absolute inset-x-0 bottom-0 h-44 sm:h-72" />
       <MeadowLife class="absolute inset-0" />
