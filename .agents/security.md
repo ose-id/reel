@@ -1,31 +1,26 @@
-# Keamanan (Electron)
+# Keamanan
 
-Aplikasi memproses file lokal dari pengguna dan menjalankan binary eksternal, jadi batas antara renderer dan main dijaga ketat. Jangan melonggarkan aturan ini tanpa alasan yang ditulis di PR.
+Aplikasi memproses file lokal dan menjalankan binary eksternal, jadi batas webview ↔ Rust dijaga ketat. Rujukan: <https://v2.tauri.app/security/>.
 
 ## Aturan wajib
 
-- `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`. Jangan diubah.
-- Renderer tidak boleh akses Node. Fitur baru lewat `window.api` (lihat [architecture.md](architecture.md)).
-- Setiap argumen handler IPC bertipe `unknown` dan divalidasi di `validate.ts`. Setiap handler memanggil `trustedWindow(event)`, yang memeriksa bahwa pengirim adalah frame utama jendela aplikasi.
-- Preload hanya boleh import `electron` dan file lokal (sandbox tidak bisa `require` paket npm). Sejak Electron 45, preload ber-sandbox tidak punya modul `events`/`timers`/`url` dan global `Buffer`/`setImmediate`.
-- Jangan daftarkan listener `session.webRequest` atau protocol interceptor, dan jangan aktifkan `webviewTag`. Sejak Electron 45, tanpa itu muat resource dan `file://` di renderer tidak menunggu main process dan preload sandbox lebih cepat.
-- Selalu `spawn` dengan array argumen (tanpa shell). Jangan menggabungkan path ke string perintah.
-- Semua info file di-probe ulang di main. Data dari renderer (durasi, ukuran) tidak dipercaya.
+- **Tanpa plugin shell.** Webview tidak bisa menjalankan proses; FFmpeg hanya dipanggil dari Rust.
+- Selalu argumen array (`media::process`), jangan string perintah atau shell.
+- **Capabilities minimal** (`capabilities/default.json`): `core:default` dan `dialog:allow-open`. Tambah izin hanya jika benar-benar dipakai.
+- **CSP ketat** di `tauri.conf.json`. Jangan memuat konten dari internet.
+- Semua argumen command divalidasi (`validate.rs`); enum opsi ditolak saat deserialisasi jika tidak dikenal.
+- Info file di-probe ulang di Rust; data dari webview tidak dipercaya.
 - Jangan pernah menimpa file pengguna (lihat [ffmpeg.md](ffmpeg.md)).
+- `unwrap`/`expect` hanya untuk kondisi yang mustahil gagal (mis. `rules.json` tertanam); selebihnya `Result<_, AppError>`.
 
 ## Yang sudah diterapkan
 
-- Izin (kamera, mikrofon, dll.) ditolak semua lewat `setPermissionRequestHandler`.
-- `will-navigate` dicegah dan `setWindowOpenHandler` menolak semua. Pembatasan jaringan lewat CSP (meta tag di `index.html`).
-- Satu instance aplikasi.
-- `shell.openPath` hanya untuk folder yang ada (`validateDirectory`).
-- Fuses (diatur di `electron-builder.yml`): `runAsNode` mati, `enableNodeOptionsEnvironmentVariable` mati, `enableNodeCliInspectArguments` mati, `enableCookieEncryption` hidup, `enableEmbeddedAsarIntegrityValidation` hidup, `onlyLoadAppFromAsar` hidup. `grantFileProtocolExtraPrivileges` dibiarkan default karena renderer dimuat dari `file://`.
-- Saat aplikasi ditutup, semua ffmpeg dihentikan dan `.part` dibersihkan.
-
-## Validasi input
-
-`validate.ts` memeriksa: path absolut, tanpa karakter `\0`, panjang ≤ 32.767, ekstensi video yang didukung, file ada, id unik, maksimal 5.000 item, dan semua opsi (jenis hasil, format, bitrate, format/kualitas/resolusi video, folder output) terhadap daftar yang diizinkan di `shared/`. Keberadaan tiap file dicek ulang saat file itu diproses, supaya satu file yang hilang tidak menggagalkan seluruh antrian.
+- Navigasi webview dibatasi ke halaman aplikasi (`window.rs`).
+- Plugin single-instance, didaftarkan pertama.
+- Proses ffmpeg dalam Windows Job Object (`win32job`, `process_job.rs`), ikut mati jika aplikasi mati.
+- FFmpeg bawaan diverifikasi SHA-256 saat diekstrak; skrip build mengunci SHA-256 arsip unduhan.
+- `open_folder` hanya untuk folder yang ada.
 
 ## Lisensi komponen
 
-`ffmpeg-static` dan `ffprobe-static` membawa komponen berlisensi GPL. Lihat [release.md](release.md) untuk kewajiban saat mendistribusikan `.exe`.
+FFmpeg yang ditanam berlisensi GPLv3. Lihat [release.md](release.md).

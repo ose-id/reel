@@ -1,6 +1,6 @@
-MIT License
+Reel License (MIT with Required Credit to OSE)
 
-Copyright (c) 2026-present OSE
+Copyright (c) 2026-present OSE (https://www.ose.web.id)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -9,8 +9,29 @@ to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
 copies of the Software, and to permit persons to whom the Software is
 furnished to do so, subject to the following conditions:
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+1. Notice. The above copyright notice and this license shall be included in
+   all copies or substantial portions of the Software.
+
+2. Credit to OSE (required). Any project that includes, copies, adapts or is
+   derived from this source code, in whole or in part, must give visible credit
+   to OSE. This applies to every kind of project: open source or closed source,
+   commercial or non-commercial, personal, educational or internal.
+
+   The credit must:
+   a. name OSE and link to https://www.ose.web.id or
+      https://github.com/ose-id/reel, for example:
+      "Based on Reel by OSE (https://www.ose.web.id)";
+   b. appear in the project's README or main documentation; and
+   c. if the project has a user interface or a website, also appear where its
+      users can see it, such as an About, Credits or footer section.
+
+3. No credit, no license. If these conditions are not met, the permissions
+   above are not granted.
+
+Simply running the released application does not require any credit.
+
+Third-party components, including FFmpeg (GPLv3) and the bundled fonts, keep
+their own licenses.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,

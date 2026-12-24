@@ -1,26 +1,30 @@
 {
   "compilerOptions": {
-    "composite": true,
     "target": "ES2023",
     "module": "ESNext",
     "moduleResolution": "Bundler",
-    "lib": ["ES2023"],
+    "lib": ["ES2023", "DOM"],
     "types": ["node", "bun"],
     "strict": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
-    "esModuleInterop": true,
+    "resolveJsonModule": true,
     "skipLibCheck": true,
     "isolatedModules": true,
     "noEmit": true,
-    "paths": { "@shared/*": ["./src/shared/*"] }
+    "paths": {
+      "@domain/*": ["./src/domain/*"],
+      "@shared/*": ["./shared/*"]
+    }
   },
   "include": [
-    "electron.vite.config.ts",
-    "src/main/**/*",
-    "src/preload/**/*",
-    "src/shared/**/*",
-    "src/renderer/src/utils/**/*",
+    "vite.config.ts",
+    "src/domain/**/*",
+    "src/bindings/**/*",
+    "src/utils/**/*",
+    "src/i18n/**/*",
+    "shared/*.ts",
+    "shared/*.json",
     "tests/**/*"
   ]
 }

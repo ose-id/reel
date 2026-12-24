@@ -1,0 +1,24 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["vite/client"],
+    "jsx": "preserve",
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "paths": {
+      "@/*": ["./src/*"],
+      "@domain/*": ["../src/domain/*"],
+      "@shared/*": ["../shared/*"],
+      "@brand/*": ["../src/assets/*"],
+      "@screenshots/*": ["../docs/*"]
+    }
+  },
+  "include": ["src/**/*", "src/**/*.vue"]
+}

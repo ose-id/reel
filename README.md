@@ -1,50 +1,96 @@
-# Reel
+<p align="center">
+  <img src="src/assets/icon.svg" alt="Reel logo" width="112" height="112">
+</p>
 
-Aplikasi desktop Windows untuk mengambil audio dari video, atau mengubah video (termasuk rekaman kamera) jadi MP4. Semua proses berjalan lokal dengan FFmpeg.
+<h1 align="center">Reel</h1>
 
-- Input: MP4, MOV, MKV, AVI, WEBM, M4V, file kamera/camcorder (MTS, M2TS, TS, MOD, TOD, DV, MXF, MPG, VOB), 3GP, WMV, FLV. Bisa banyak file sekaligus (drag & drop), diproses berurutan.
-- Output audio: MP3, M4A, WAV, FLAC. Output video: MP4 (H.264, H.265, atau salin tanpa encode ulang).
-- Tidak pernah menimpa file (otomatis jadi `nama (1).mp4`). File hasil baru muncul setelah selesai dan lolos pemeriksaan.
+<p align="center">
+  Turn camera footage into MP4, or pull the audio out of a video. A portable Windows app; everything runs on your own
+  PC.
+</p>
 
-## Video: pilih yang mana?
+<p align="center">
+  <a href="https://github.com/ose-id/reel/releases"
+    ><img alt="Release" src="https://img.shields.io/github/v/release/ose-id/reel?color=18181b"></a
+  >
+  <img alt="Platform" src="https://img.shields.io/badge/platform-Windows%20x64-18181b">
+  <a href="LICENSE"
+    ><img alt="License: credit OSE" src="https://img.shields.io/badge/license-credit%20OSE%20required-18181b"></a
+  >
+</p>
 
-| Pilihan | Cara kerja                                                  | Cocok untuk                                        |
-| ------- | ----------------------------------------------------------- | -------------------------------------------------- |
-| H.264   | Encode ulang, kualitas Kecil/Seimbang/Tinggi                | Semua perangkat: HP, TV, WhatsApp, YouTube, editor |
-| H.265   | ±40% lebih kecil dari H.264, encode ±3× lebih lama          | Arsip hemat ruang, HP & TV baru                    |
-| Salin   | Pindah wadah ke MP4 tanpa encode: cepat, gambar sama persis | File kamera MTS/MOV yang ingin dibuka di HP/editor |
+<img alt="Reel converting camera recordings to MP4" src="docs/tour/en-3.png">
 
-Rekaman kamera dirapikan otomatis saat encode: interlaced (1080i, DV) di-deinterlace, HDR iPhone diubah ke warna standar, video miring diputar, piksel anamorfik (DV/DVD) diluruskan. Mode Salin otomatis encode H.264 jika video tidak aman disalin (MPEG-2, DV, WMV, AVI).
+## Features
 
-## Audio: pilih yang mana?
+- **Video → audio:** MP3, M4A, WAV, FLAC.
+- **Video → MP4:** H.264, H.265, or copy without re-encoding.
+- **Camera files:** MTS/M2TS, MOD/TOD, DV, MXF, MPG/VOB, iPhone MOV, and common formats (MP4, MKV, AVI, WEBM, 3GP, WMV, FLV).
+- **Batch queue** with drag and drop, progress, cancel, and size and time estimates.
+- **Safe:** existing files are never overwritten (you get `name (1).mp4`), and a result appears only after it finishes and passes a check.
+- **English and Indonesian.** English by default; switch in the top right corner.
 
-| Format       | Kualitas                                             | Ukuran / menit      | Cocok untuk               |
-| ------------ | ---------------------------------------------------- | ------------------- | ------------------------- |
-| MP3 192 kbps | Lossy, sulit dibedakan dari aslinya                  | ±1,4 MB             | Semua perangkat           |
-| M4A 192 kbps | Lossy, sedikit lebih jernih dari MP3 di bitrate sama | ±1,4 MB             | HP, iPhone, player modern |
-| FLAC         | Lossless (isi sama dengan WAV)                       | ±5–8 MB             | Arsip                     |
-| WAV          | Tanpa kompresi                                       | ±10–11 MB (±7× MP3) | Editing audio, CD         |
+## Use it
 
-Kualitas tidak bisa melebihi audio di video asli. WAV dan FLAC hanya menjaga kualitas itu tanpa menurunkannya lagi.
+Download `Reel-<version>-portable.exe` from [Releases](https://github.com/ose-id/reel/releases) and run it. One file, nothing to install.
 
-## Pakai
+The exe is not code-signed yet, so SmartScreen may warn you. Compare the SHA-256 in the release notes.
 
-Unduh `Reel-<versi>-portable.exe` dari [Releases](https://github.com/ose-id/reel/releases), lalu jalankan. Tidak perlu install. Atau bangun sendiri: hasilnya `release/Reel-<versi>-portable.exe`.
+## System support
+
+| System                             | Status                      |
+| ---------------------------------- | --------------------------- |
+| Windows 11, 64-bit                 | Supported; built and tested |
+| Windows 10, 64-bit (1803 or newer) | Should work; not tested yet |
+| macOS, Linux, 32-bit Windows       | Not supported               |
+
+It needs [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) (ships with Windows 11 and Windows 10 1803 or newer) and about 260 MB of disk: the exe plus FFmpeg, unpacked on first run. No admin rights and no internet connection.
+
+## Video: which one?
+
+| Option | How it works                                     | Good for                                              |
+| ------ | ------------------------------------------------ | ----------------------------------------------------- |
+| H.264  | Re-encodes, quality Small / Balanced / High      | Every device: phones, TVs, WhatsApp, YouTube, editors |
+| H.265  | About 40% smaller than H.264, about 3× slower    | Space-saving archives, newer phones and TVs           |
+| Copy   | Moves into MP4 without encoding: fast, identical | MTS/MOV camera files to open on a phone or editor     |
+
+Camera recordings are fixed up when encoding: interlaced footage (1080i, DV) is deinterlaced, iPhone HDR is converted to standard color, sideways video is rotated, and anamorphic pixels (DV/DVD) are squared. Copy re-encodes to H.264 when a stream cannot be copied safely (MPEG-2, DV, WMV, AVI).
+
+## Audio: which one?
+
+| Format       | Quality                                           | Size per minute         | Good for                       |
+| ------------ | ------------------------------------------------- | ----------------------- | ------------------------------ |
+| MP3 192 kbps | Lossy, hard to tell from the source               | About 1.4 MB            | Every device                   |
+| M4A 192 kbps | Lossy, slightly clearer than MP3 at the same rate | About 1.4 MB            | Phones, iPhone, modern players |
+| FLAC         | Lossless (same content as WAV)                    | About 5–8 MB            | Archives                       |
+| WAV          | Uncompressed                                      | About 10–11 MB (7× MP3) | Audio editing, CDs             |
+
+Quality cannot exceed the audio in the source video. WAV and FLAC keep it without lowering it further.
+
+## Landing page
+
+The download page lives in [`landing/`](landing/) (Vue + Vite, a Bun workspace): `bun run landing:dev`.
 
 ## Development
 
-Butuh [Bun](https://bun.com).
+Built with [Tauri 2](https://v2.tauri.app/) (Rust), Vue 3 and Tailwind CSS. You need [Bun](https://bun.com), [Rust](https://rustup.rs/) and the [Tauri prerequisites for Windows](https://v2.tauri.app/start/prerequisites/).
 
 ```bash
 bun install
-bun run dev        # jalankan aplikasi
-bun run test       # unit + integration test
-bun run check      # lint & format (Biome)
-bun run build:win  # buat .exe portable di release/
+bun run dev        # run the app (downloads FFmpeg once)
+bun run test       # TypeScript and Rust tests
+bun run check      # lint and format (Biome, rustfmt, clippy)
+bun run build:win  # build the portable exe into release/
 ```
 
-## Lisensi
+Notes for contributors and AI agents (in Indonesian) are in [AGENTS.md](AGENTS.md).
 
-Kode aplikasi: [MIT](LICENSE).
+## License
 
-File `.exe` hasil build menyertakan binary FFmpeg dari [`ffmpeg-static`](https://github.com/eugeneware/ffmpeg-static) dan [`ffprobe-static`](https://github.com/joshwnj/ffprobe-static) yang mengandung komponen berlisensi GPL. Jika mendistribusikan `.exe`, patuhi lisensi GPL tersebut (sertakan info lisensi dan akses ke source FFmpeg).
+App code: [Reel License](LICENSE), © 2026-present [OSE](https://www.ose.web.id). It is MIT with one firm extra condition: **any project that uses this source code must visibly credit OSE**, whatever kind of project it is (open or closed, commercial or not). Put it in your README and, if you have a UI or website, somewhere users can see it:
+
+> Based on Reel by OSE (https://www.ose.web.id)
+
+Using the app itself needs no credit.
+
+The release exe bundles [FFmpeg](https://ffmpeg.org/) 9.1 ([gyan.dev](https://www.gyan.dev/ffmpeg/builds/) build, GPLv3). FFmpeg source is available at [ffmpeg.org](https://ffmpeg.org/download.html).

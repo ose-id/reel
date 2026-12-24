@@ -4,37 +4,35 @@ Cara membangun `.exe` portable dan merilis versi baru lewat GitHub Releases. Rep
 
 ## Pemilik dan lisensi
 
-- Pemilik dan penulis: **OSE** (`author` di `package.json`, `LICENSE`, `copyright` di `electron-builder.yml`). Jangan menulis nama perorangan di berkas lisensi atau metadata.
-- Kode aplikasi: [MIT](../LICENSE). Format: `Copyright (c) 2026-present OSE`.
-- `appId` dan `AppUserModelId`: `com.ose.reel` (harus sama di `electron-builder.yml` dan `src/main/index.ts`).
-- **Kewajiban GPL.** `.exe` hasil build menyertakan FFmpeg dari [`ffmpeg-static`](https://github.com/eugeneware/ffmpeg-static) dan [`ffprobe-static`](https://github.com/joshwnj/ffprobe-static), yang mengandung komponen berlisensi GPL. Karena setiap rilis melampirkan `.exe`, setiap catatan rilis wajib memuat pemberitahuan lisensi FFmpeg (blok `> [!IMPORTANT]`) dan tautan ke sumber FFmpeg ([ffmpeg.org](https://ffmpeg.org/download.html)). Salin bloknya dari rilis sebelumnya.
+- Pemilik dan penulis: **OSE** (`author` di `package.json`, `authors` di `Cargo.toml`, `LICENSE`, `bundle.copyright` di `tauri.conf.json`). Jangan menulis nama perorangan di berkas lisensi atau metadata.
+- Kode aplikasi: [Reel License](../LICENSE) (MIT ditambah syarat wajib mencantumkan kredit OSE). Format: `Copyright (c) 2026-present OSE`. Rilis v0.1.0 terbit dengan MIT dan tetap MIT.
+- Identifier aplikasi: `com.ose.reel` (`tauri.conf.json`).
+- **Kewajiban GPL.** Exe rilis menyertakan FFmpeg 9.1 (build gyan.dev, **GPLv3**). Karena setiap rilis melampirkan exe, setiap catatan rilis wajib memuat pemberitahuan lisensi FFmpeg (blok `> [!IMPORTANT]`) dan tautan ke sumbernya ([ffmpeg.org](https://ffmpeg.org/download.html)).
 
 ## Versi
 
-Semantic versioning. Versi saat ini `0.x`: antarmuka dan perilaku masih bisa berubah. Satu-satunya sumber versi adalah `"version"` di `package.json`; nama exe (`Reel-<versi>-portable.exe`) diturunkan darinya.
+Semantic versioning. Versi saat ini `0.x`: antarmuka dan perilaku masih bisa berubah. Sumber versi adalah `"version"` di `package.json` (dibaca `tauri.conf.json`); samakan juga `version` di `src-tauri/Cargo.toml`. Nama exe: `Reel-<versi>-portable.exe`.
 
 ## Membangun
 
 ```bash
 bun install
 bun run check && bun run typecheck && bun run test
-bun run build:win      # hasil: release/Reel-<versi>-portable.exe
+bun run build:win      # hasil: release/Reel-<versi>-portable.exe + SHA-256
 ```
 
-Pengaturan portable (`electron-builder.yml`):
+- `tauri build --no-bundle --features portable`: satu exe, FFmpeg ditanam (zstd), tanpa installer dan tanpa auto-update.
+- FFmpeg diekstrak sekali per versi ke `%LOCALAPPDATA%\com.ose.reel\ffmpeg\` dan diverifikasi SHA-256.
+- Butuh WebView2 di komputer pengguna (bawaan Windows 11 dan Windows 10 1803+).
+- Exe belum ditandatangani, jadi SmartScreen bisa menampilkan peringatan.
 
-- Target `portable` x64 saja. Tidak ada installer dan tidak ada auto-update.
-- Exe portable mengekstrak seluruh aplikasi ke `%TEMP%` setiap kali dibuka. Karena itu `portable.useZip: true` dan `compression: store`: buka ±1,5 dtk (dengan 7z/LZMA bawaan ±11,6 dtk), tetapi exe ±450 MB. Setiap MB yang ditambahkan ke paket memperlambat startup. `electronLanguages` dibatasi ke `id` dan `en-US`.
-- `asarUnpack` untuk `ffmpeg-static` dan `ffprobe-static` (binary tidak bisa dijalankan dari dalam `app.asar`).
-- Exe belum ditandatangani (tanpa code signing), jadi Windows SmartScreen bisa menampilkan peringatan.
-
-Uji exe hasil build dengan cara di [testing.md](testing.md) sebelum merilis. Ukur waktu buka dari exe, bukan dari `win-unpacked`.
+Uji exe hasil build dengan cara di [testing.md](testing.md) sebelum merilis.
 
 ## Merilis di GitHub
 
 **Setiap rilis wajib melampirkan exe portable.** Rilis tanpa exe dianggap belum selesai.
 
-1. Naikkan `version` di `package.json`, lalu `bun run check && bun run typecheck && bun run test`.
+1. Naikkan `version` di `package.json` dan `src-tauri/Cargo.toml`, lalu `bun run check && bun run typecheck && bun run test`.
 2. `bun run build:win`, lalu uji exe hasilnya (lihat [testing.md](testing.md)). Hitung checksum: `sha256sum "release/Reel-X.Y.Z-portable.exe"`.
 3. Commit dan push ke `main`.
 4. Buat rilis dengan tag `vX.Y.Z` yang menunjuk `main`, dan lampirkan exe sekaligus:
@@ -63,4 +61,4 @@ Mengikuti gaya rilis Techave (`Techave-Dev/active365`), dalam Bahasa Indonesia:
 ## Metadata repositori
 
 - Deskripsi satu kalimat berbahasa Inggris diawali satu emoji, seperti repo OSE lain, misalnya `🧩 Quickly clone Git repositories and open them in your favorite editor`.
-- Tiga topik huruf kecil: teknologi utama dan domain (repo ini: `electron`, `vue`, `ffmpeg`).
+- Tiga topik huruf kecil: teknologi utama dan domain (repo ini: `tauri`, `vue`, `ffmpeg`).

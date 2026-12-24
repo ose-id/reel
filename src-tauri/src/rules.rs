@@ -1,0 +1,98 @@
+//! Aturan konversi dari `shared/rules.json`, sumber yang sama dengan yang dipakai UI
+//! untuk perkiraan. Logikanya dijaga sama lewat `shared/rules.cases.json`.
+
+use std::collections::HashMap;
+use std::sync::LazyLock;
+
+use serde::Deserialize;
+
+use crate::model::{
+    AudioFormat, AudioStreamInfo, VideoFormat, VideoQuality, VideoResolution, VideoStreamInfo,
+};
+use crate::paths::extension_of;
+
+pub static RULES: LazyLock<Rules> = LazyLock::new(|| {
+    serde_json::from_str(include_str!("../../shared/rules.json"))
+        .expect("shared/rules.json tidak valid")
+});
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Rules {
+    pub video_extensions: Vec<String>,
+    pub max_items: usize,
+    pub audio: AudioRules,
+    pub video: VideoRules,
+}
+
+#[derive(Deserialize)]
+pub struct AudioRules {
+    pub extensions: HashMap<AudioFormat, String>,
+    pub bitrates: Vec<u32>,
+    pub wav: WavRules,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WavRules {
+    pub max_channels: u32,
+    pub max_sample_rate: u32,
+    pub bytes_per_sample: u32,
+    /// Di atas ini header WAV biasa rusak (batas 4 GiB), jadi ditulis sebagai RF64.
+    pub rf64_threshold_bytes: f64,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VideoRules {
+    pub extension: String,
+    pub audio_bitrate_kbps: u32,
+    pub resolution_limit: HashMap<VideoResolution, Option<u32>>,
+    pub crf: HashMap<VideoFormat, HashMap<VideoQuality, u32>>,
+    pub copyable: HashMap<String, Vec<String>>,
+    pub copy_safe_containers: Vec<String>,
+}
+
+impl Rules {
+    pub fn audio_extension(&self, format: AudioFormat) -> &str {
+        &self.audio.extensions[&format]
+    }
+
+    /// Bentuk audio WAV hasil: maks. stereo dan 48 kHz agar terbaca semua software.
+    /// 88,2/176,4 kHz turun ke 44,1 kHz; 96/192 kHz ke 48 kHz.
+    pub fn wav_target(&self, source: AudioStreamInfo) -> AudioStreamInfo {
+        let wav = &self.audio.wav;
+        let sample_rate = if source.sample_rate <= wav.max_sample_rate {
+            source.sample_rate
+        } else if source.sample_rate.is_multiple_of(44_100) {
+            44_100
+        } else {
+            48_000
+        };
+        AudioStreamInfo {
+            channels: source.channels.min(wav.max_channels),
+            sample_rate,
+        }
+    }
+
+    pub fn wav_data_bytes(&self, target: AudioStreamInfo, duration_sec: f64) -> f64 {
+        f64::from(target.sample_rate * target.channels * self.audio.wav.bytes_per_sample)
+            * duration_sec.max(0.0)
+    }
+
+    /// Aman disalin ke MP4 tanpa encode ulang: codec + pixel format yang diputar semua
+    /// perangkat, dan wadah sumber yang menyimpan waktu frame dengan benar (AVI tidak).
+    pub fn can_copy_video(&self, video: Option<&VideoStreamInfo>, input_path: &str) -> bool {
+        let Some(video) = video else { return false };
+        let safe_pixels = self
+            .video
+            .copyable
+            .get(&video.codec)
+            .is_some_and(|formats| formats.contains(&video.pixel_format));
+        safe_pixels
+            && self
+                .video
+                .copy_safe_containers
+                .contains(&extension_of(input_path))
+    }
+}

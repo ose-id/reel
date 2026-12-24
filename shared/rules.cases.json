@@ -1,0 +1,136 @@
+{
+  "wavTarget": [
+    {
+      "source": {
+        "channels": 2,
+        "sampleRate": 48000
+      },
+      "expected": {
+        "channels": 2,
+        "sampleRate": 48000
+      }
+    },
+    {
+      "source": {
+        "channels": 1,
+        "sampleRate": 22050
+      },
+      "expected": {
+        "channels": 1,
+        "sampleRate": 22050
+      }
+    },
+    {
+      "source": {
+        "channels": 6,
+        "sampleRate": 96000
+      },
+      "expected": {
+        "channels": 2,
+        "sampleRate": 48000
+      }
+    },
+    {
+      "source": {
+        "channels": 2,
+        "sampleRate": 176400
+      },
+      "expected": {
+        "channels": 2,
+        "sampleRate": 44100
+      }
+    },
+    {
+      "source": {
+        "channels": 8,
+        "sampleRate": 192000
+      },
+      "expected": {
+        "channels": 2,
+        "sampleRate": 48000
+      }
+    },
+    {
+      "source": {
+        "channels": 2,
+        "sampleRate": 88200
+      },
+      "expected": {
+        "channels": 2,
+        "sampleRate": 44100
+      }
+    },
+    {
+      "source": {
+        "channels": 2,
+        "sampleRate": 44100
+      },
+      "expected": {
+        "channels": 2,
+        "sampleRate": 44100
+      }
+    }
+  ],
+  "canCopyVideo": [
+    {
+      "codec": "h264",
+      "pixelFormat": "yuv420p",
+      "path": "C:\\a.MTS",
+      "expected": true
+    },
+    {
+      "codec": "h264",
+      "pixelFormat": "yuvj420p",
+      "path": "C:\\a.mp4",
+      "expected": true
+    },
+    {
+      "codec": "h264",
+      "pixelFormat": "yuv420p10le",
+      "path": "C:\\a.mp4",
+      "expected": false
+    },
+    {
+      "codec": "h264",
+      "pixelFormat": "yuv422p",
+      "path": "C:\\a.mp4",
+      "expected": false
+    },
+    {
+      "codec": "h264",
+      "pixelFormat": "yuv420p",
+      "path": "C:\\folder.mp4\\a.avi",
+      "expected": false
+    },
+    {
+      "codec": "h264",
+      "pixelFormat": "yuv420p",
+      "path": "C:\\tanpa-ekstensi",
+      "expected": false
+    },
+    {
+      "codec": "hevc",
+      "pixelFormat": "yuv420p10le",
+      "path": "C:\\a.mov",
+      "expected": true
+    },
+    {
+      "codec": "hevc",
+      "pixelFormat": "yuv444p",
+      "path": "C:\\a.mkv",
+      "expected": false
+    },
+    {
+      "codec": "mpeg2video",
+      "pixelFormat": "yuv420p",
+      "path": "C:\\a.mpg",
+      "expected": false
+    },
+    {
+      "codec": "dvvideo",
+      "pixelFormat": "yuv420p",
+      "path": "C:\\a.mov",
+      "expected": false
+    }
+  ]
+}
