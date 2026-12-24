@@ -31,4 +31,4 @@ Rules that keep it from reading as generated:
 
 ## Deploy
 
-The build output is static, in `landing/dist/`. On Vercel: Root Directory `landing`, framework Vite, install command `bun install`.
+The build output is static, in `landing/dist/`, with relative asset paths. GitHub Pages: set Settings → Pages → Source to "GitHub Actions", then run the "Deploy landing" workflow (`.github/workflows/pages.yml`). On Vercel: Root Directory `landing`, framework Vite, install command `bun install`.

@@ -4,6 +4,8 @@ import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
 
 export default defineConfig({
+  // Path aset relatif: hasil build jalan di domain akar maupun subfolder (github.io/reel/).
+  base: './',
   plugins: [vue(), tailwindcss()],
   resolve: {
     // `shared/` berada di luar workspace ini; pastikan hanya ada satu salinan Vue.
