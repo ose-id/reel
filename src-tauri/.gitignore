@@ -1,0 +1,4 @@
+# Hasil build dan binary FFmpeg (disiapkan bun run prepare:ffmpeg).
+/target/
+/gen/schemas
+/binaries/

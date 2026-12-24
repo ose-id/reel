@@ -1,0 +1,50 @@
+[package]
+name = "reel"
+version = "1.0.0"
+description = "Extract audio from video or convert video to MP4, on Windows"
+authors = ["OSE"]
+license-file = "../LICENSE"
+repository = "https://github.com/ose-id/reel"
+edition = "2024"
+rust-version = "1.92"
+
+[lib]
+name = "reel_lib"
+crate-type = ["rlib"]
+
+[features]
+# Tanam FFmpeg terkompresi ke dalam exe (rilis portable). Tanpa ini, FFmpeg dibaca dari src-tauri/binaries/.
+portable = ["dep:zstd", "dep:sha2"]
+
+[build-dependencies]
+tauri-build = { version = "2.8.1", features = [] }
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = { version = "0.11", optional = true }
+tauri = { version = "2.13.1", features = [] }
+tauri-plugin-dialog = "2.9"
+tauri-plugin-notification = "2.8"
+tauri-plugin-opener = "2.7"
+tauri-plugin-single-instance = "2.5"
+tempfile = "3"
+thiserror = "2"
+tokio = { version = "1", features = ["io-util", "macros", "process", "rt", "sync"] }
+tokio-util = "0.7"
+ts-rs = "12"
+zstd = { version = "0.14", optional = true }
+
+[target.'cfg(windows)'.dependencies]
+win32job = "2"
+
+[dev-dependencies]
+sha2 = "0.11"
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+
+[profile.release]
+# Rekomendasi https://v2.tauri.app/concept/size/ (panic tetap unwind agar satu job gagal tidak menutup aplikasi).
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true

@@ -1,86 +1,85 @@
 # Arsitektur
 
-Batas proses, kepemilikan folder, alur data, dan invarian yang tidak boleh dilanggar. Baca ini sebelum mengubah struktur, kontrak IPC, atau alur antrian.
+Batas lapisan, kepemilikan file, alur data, dan invarian. Baca sebelum mengubah struktur, command Tauri, atau alur antrian.
 
-## Tiga lapisan
+## Monorepo
+
+Root adalah aplikasi Tauri (tata letak resmi Tauri) sekaligus root workspace Bun; satu-satunya workspace lain adalah `landing/`. Versi paket yang dipakai keduanya ditulis di `workspaces.catalog` pada `package.json` root dan dirujuk dengan `catalog:`. Logo (`src/assets/icon.svg`) dan screenshot (`docs/tour/`) satu sumber untuk aplikasi, README, dan landing. Jangan menambah workspace tanpa kebutuhan nyata.
+
+## Lapisan
 
 ```
-renderer (Vue 3, sandbox, tanpa Node)
-   │  window.api.*  (typed, dari preload)
-preload  (contextBridge, hanya import `electron` + file lokal)
-   │  ipcRenderer.invoke / on
-main     (Node, satu-satunya yang boleh akses file & spawn proses)
-   │  spawn(binary, args[])  tanpa shell
-ffmpeg / ffprobe  (binary dari ffmpeg-static / ffprobe-static)
+Vue 3 (WebView2, tanpa akses file/proses)
+  │  src/api/index.ts   ← satu-satunya pemanggil invoke/Channel/plugin
+Tauri commands (src-tauri/src/commands.rs, tipis)
+  │  validate → queue → jobs → media/*
+FFmpeg 9.1 (ffmpeg.exe, ffprobe.exe; argumen array, tanpa shell)
 ```
 
-- **Renderer** hanya menampilkan state dan mengirim aksi. Tidak ada `fs`, `path`, atau `child_process`.
-- **Preload** hanya menerjemahkan `window.api` ke `ipcRenderer`. Tidak ada logika.
-- **Main** memvalidasi semua input dari renderer, menjalankan antrian, dan mengurus proses ffmpeg.
-- **`src/shared/`** dipakai ketiganya: tipe, konstanta format, dan rumus perkiraan. Tanpa import Node, Electron, atau DOM.
+## Kepemilikan file
 
-## Kepemilikan folder
+| Path                                                | Isi                                                                                                        |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `src/api/`                                          | Jembatan ke Rust. Komponen/composable tidak memanggil `invoke` langsung.                                   |
+| `src/bindings/`                                     | Tipe TS **dihasilkan** dari `model.rs` oleh `cargo test`. Jangan diedit.                                   |
+| `src/domain/`                                       | Aturan dan perkiraan untuk UI (murni, dites dengan `bun test`).                                            |
+| `src/i18n/`                                         | Kamus Inggris dan Indonesia, termasuk teks tiap `Message`.                                                 |
+| `shared/locale.ts`                                  | Bahasa aktif, dipakai aplikasi dan landing.                                                                |
+| `src/composables/`, `src/components/`, `src/utils/` | State, tampilan (`components/options/`, `queue/`, `ui/`), format teks.                                     |
+| `shared/rules.json`                                 | Angka aturan yang dipakai UI **dan** Rust.                                                                 |
+| `shared/rules.cases.json`                           | Kasus uji aturan yang dijalankan di kedua sisi.                                                            |
+| `src-tauri/src/lib.rs`                              | Merakit plugin, state, command, dan penutupan aplikasi.                                                    |
+| `src-tauri/src/model.rs`                            | Tipe lintas batas (serde + ts-rs).                                                                         |
+| `src-tauri/src/error.rs`                            | `AppError`; dikirim ke UI sebagai `Message` (kode + parameter).                                            |
+| `src-tauri/src/validate.rs`                         | Pemeriksaan semua data dari webview.                                                                       |
+| `src-tauri/src/queue.rs`                            | `probe_files` dan `QueueRunner` (satu file sekaligus, batal, progress).                                    |
+| `src-tauri/src/jobs.rs`                             | Konversi satu item: audio/video dan fallback salin → encode.                                               |
+| `src-tauri/src/paths.rs`                            | Nama output unik.                                                                                          |
+| `src-tauri/src/child_guard.rs`                      | Job Object Windows: FFmpeg ikut mati bersama aplikasi.                                                     |
+| `src-tauri/src/notification.rs`                     | Teks toast Windows (satu-satunya kalimat dari Rust).                                                       |
+| `src-tauri/src/media/`                              | FFmpeg: `process`, `probe`, `progress`, `audio`, `video`, `convert`, `tools`. Tidak bergantung pada Tauri. |
+| `src-tauri/src/window.rs`                           | Jendela utama dan ukuran awal.                                                                             |
+| `src-tauri/capabilities/`                           | Izin webview.                                                                                              |
+| `landing/`                                          | Halaman unduh statis. Dari aplikasi memakai `shared/`, rumus ukuran `src/domain/`, logo, dan screenshot.   |
+| `scripts/`                                          | `prepare-ffmpeg.mjs` (FFmpeg), `collect-release.mjs` (exe rilis).                                          |
 
-| Folder              | Isi                                                                                  | Aturan                                                                                                                         |
-| ------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
-| `src/shared/`       | `types.ts`, `formats.ts` (audio), `video.ts`, `estimate.ts`, `summary.ts`            | Murni (fungsi dan tipe). Dites langsung dengan `bun test`.                                                                     |
-| `src/main/`         | `index.ts` (lifecycle), `window.ts`, `ipc.ts`, `validate.ts`, `queue.ts`, `files.ts` | Boleh import `electron`, kecuali `ffmpeg/` dan `queue.ts`/`files.ts`/`validate.ts` yang dijaga agar bisa dites tanpa Electron. |
-| `src/main/ffmpeg/`  | `paths`, `args`, `videoArgs`, `process`, `probe`, `progress`, `convert`              | **Tidak boleh import `electron`.**                                                                                             |
-| `src/preload/`      | `index.ts`, `index.d.ts`                                                             | Hanya jembatan `window.api`.                                                                                                   |
-| `src/renderer/src/` | `App.vue`, `components/`, `composables/`, `utils/`                                   | Tanpa logika bisnis di komponen; state di composable.                                                                          |
-| `tests/`            | `unit`, `convert.integration`, `video.integration`, `helpers`                        | Menjalankan FFmpeg sungguhan.                                                                                                  |
-| `build/`            | `icon.svg` (sumber), `icon.png` (hasil `bun run icon`)                               |                                                                                                                                |
-| `scripts/`          | `render-icon.mjs` (dijalankan dengan Electron)                                       |                                                                                                                                |
+## Command
 
-## Kontrak IPC
+| Command        | `api.*`                         | Catatan                                                                             |
+| -------------- | ------------------------------- | ----------------------------------------------------------------------------------- |
+| `probe_files`  | `probeFiles(paths)`             | `accepted` (info ffprobe) dan `rejected` (alasan).                                  |
+| `start_queue`  | `startQueue(request, onUpdate)` | Progress lewat `Channel<JobUpdate>`; mengembalikan `QueueSummary`, lalu notifikasi. |
+| `cancel_queue` | `cancel()`                      | Menghentikan proses berjalan dan sisa antrian.                                      |
+| `open_folder`  | `openFolder(dir)`               | Folder divalidasi, dibuka lewat plugin opener dari Rust.                            |
 
-Semua nama channel ada di `IPC` (`src/shared/types.ts`) dan semua method di `ReelApi`.
+Dialog file (`@tauri-apps/plugin-dialog`) dan drag & drop (`onDragDropEvent`) dipanggil dari `src/api/`.
 
-| Channel                    | `window.api`            | Arah            | Catatan                                                                        |
-| -------------------------- | ----------------------- | --------------- | ------------------------------------------------------------------------------ |
-| `dialog:select-files`      | `selectFiles()`         | invoke          | Dialog pilih video, filter dari `VIDEO_EXTENSIONS`.                            |
-| `dialog:select-output-dir` | `selectOutputDir()`     | invoke          | Folder output.                                                                 |
-| `media:probe`              | `probeFiles(paths)`     | invoke          | Mengembalikan `accepted` (dengan info ffprobe) dan `rejected` (dengan alasan). |
-| `queue:start`              | `startQueue(request)`   | invoke          | Menjalankan antrian sampai selesai, mengembalikan `QueueSummary`.              |
-| `queue:cancel`             | `cancel()`              | invoke          | Menghentikan ffmpeg yang berjalan dan membatalkan sisa antrian.                |
-| `shell:open-folder`        | `openFolder(dir)`       | invoke          | `shell.openPath`, folder harus ada.                                            |
-| `queue:job-update`         | `onJobUpdate(listener)` | main → renderer | `JobUpdate`: status, progress 0..1, hasil, error, `note`.                      |
-| (lokal)                    | `getPathForFile(file)`  | sinkron         | `webUtils.getPathForFile`, karena `File.path` sudah dihapus Electron.          |
-
-Menambah fitur = tambah method di `ReelApi` → preload → handler di `ipc.ts` → validasi di `validate.ts`. Setiap argumen handler bertipe `unknown`.
+Menambah fitur: tipe di `model.rs` → command di `commands.rs` (daftarkan di `lib.rs`) → validasi di `validate.rs` → method di `src/api/` → `cargo test` untuk memperbarui `src/bindings/`.
 
 ## Alur antrian
 
-1. **Tambah file** (drag & drop atau dialog): renderer memanggil `probeFiles` per kelompok 100 file (`useConverter`). Panggilan beruntun diserialkan (`addChain`) agar cek duplikat selalu melihat antrian terbaru.
-2. **Mulai**: renderer mengirim `{ items: [{id, path}], options }`. Main memvalidasi lalu `QueueRunner.run` memproses **satu file sekaligus**.
-3. **Per file** (`queue.ts`): validasi path → `probeMedia` ulang (data dari renderer tidak dipercaya) → pilih jalur audio atau video → `convertFile`.
-4. **`convertFile`** (`ffmpeg/convert.ts`): ffmpeg menulis ke `<output>.part` → `verify` (video) → `commitOutput` memberi nama akhir tanpa pernah menimpa → hapus `.part` jika gagal atau dibatalkan.
-5. **Progress**: ffmpeg `-progress pipe:1` → `ProgressParser` → dibatasi 100 ms → `queue:job-update`.
-6. **Selesai**: ringkasan (`formatSummary`) lalu notifikasi OS dan toast.
-
-Cabang khusus video: mode **Salin** mencoba `buildCopyVideoArgs`; jika video tidak aman disalin atau salin gagal, otomatis encode H.264 dan `JobUpdate.note` menjelaskan alasannya.
-
-## State di renderer
-
-- `useConverter`: antrian, opsi, aksi (tambah, mulai, batal), `measuredRates`. Satu-satunya tempat memanggil `window.api`.
-- `useQueueEstimates`: ukuran dan ETA per baris serta total. Memakai `shared/estimate.ts`.
-- `useFileDrop`, `useToasts`, `useNow`: drag & drop tingkat jendela, toast, dan waktu berjalan.
-- Komponen menerima data lewat props dan mengirim aksi lewat emits.
+1. Tambah file: `useConverter` memanggil `probeFiles` per kelompok 100 (diserialkan lewat `addChain`).
+   `probe_files` menjalankan beberapa ffprobe sekaligus (maks. 8), urutan hasil tetap.
+2. Mulai: `start_queue` memvalidasi, lalu `QueueRunner` memproses satu file sekaligus.
+3. Per file: validasi path → ffprobe ulang (data dari webview tidak dipercaya) → `Job` audio/video.
+4. `media::convert::run`: ffmpeg menulis `<output>.part` → verifikasi (video) → `persist_noclobber` ke nama akhir.
+5. Progress: `-progress pipe:1` (`out_time_us`) → dibatasi 100 ms → `Channel`.
 
 ## Perkiraan ukuran & waktu
 
-Pintu masuknya `shared/estimate.ts` (`planWork`, `estimateSize`, `estimateSeconds`, `measureRate`). Audio memakai `TYPICAL_SPEED` (detik audio per detik), video memakai `TYPICAL_VIDEO_RATE` (piksel per detik untuk encode, byte per detik untuk salin). Angka tipikal adalah hasil ukur yang dibulatkan ke bawah. Saat antrian berjalan, kecepatan terukur per `WorkPlan.key` menggantikannya. Ukuran encode video hanya kisaran (bit per piksel), karena tergantung isi video.
+`src/domain/estimate.ts` (`planWork`, `estimateSize`, `estimateSeconds`, `remainingSeconds`, `recordRate`). Audio memakai `TYPICAL_SPEED`, video `TYPICAL_VIDEO_RATE`; saat antrian berjalan diganti kecepatan terukur per `WorkPlan.key`.
 
-## Siklus hidup aplikasi
+## Siklus hidup
 
-- Satu instance (`requestSingleInstanceLock`).
-- Saat ditutup: `before-quit` menahan keluar, membatalkan antrian, menunggu semua ffmpeg mati (`killAllProcesses`), menghapus `.part` (`removePartialFilesSync`), baru `app.quit()`.
-- Jendela awal ±75% layar (dibatasi 960–1440 × 640–960), di tengah, bukan layar penuh.
+- Satu instance (plugin single-instance, didaftarkan pertama).
+- FFmpeg disiapkan di latar saat aplikasi dibuka.
+- Ditutup di tengah konversi: `ExitRequested` ditahan → batal → tunggu antrian selesai (`.part` terhapus) → keluar.
+- Aplikasi crash atau dimatikan paksa: Job Object Windows mematikan ffmpeg.
 
 ## Invarian
 
-1. Renderer tidak pernah menyentuh Node.
-2. File pengguna tidak pernah ditimpa dan tidak pernah berisi hasil setengah jadi; yang bisa tertinggal saat crash hanya `.part`.
-3. Semua input dari renderer divalidasi di `validate.ts`, dan info file di-probe ulang di main.
-4. Modul di `main/ffmpeg/` bisa dites dengan `bun test` tanpa Electron.
-5. Satu proses ffmpeg pada satu waktu; tidak ada konversi paralel.
+1. Webview tidak bisa menjalankan proses atau mengakses file secara bebas.
+2. File pengguna tidak pernah ditimpa; file bernama normal selalu lengkap.
+3. Semua input dari webview divalidasi; info file di-probe ulang di Rust.
+4. `media/` bisa dites tanpa menjalankan aplikasi.
+5. Satu proses ffmpeg konversi pada satu waktu.

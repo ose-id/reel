@@ -1,0 +1,48 @@
+{
+  "videoExtensions": [
+    ".mp4",
+    ".mov",
+    ".mkv",
+    ".avi",
+    ".webm",
+    ".m4v",
+    ".mts",
+    ".m2ts",
+    ".ts",
+    ".mpg",
+    ".mpeg",
+    ".vob",
+    ".mod",
+    ".tod",
+    ".dv",
+    ".mxf",
+    ".3gp",
+    ".wmv",
+    ".flv"
+  ],
+  "maxItems": 5000,
+  "audio": {
+    "extensions": { "mp3": ".mp3", "m4a": ".m4a", "wav": ".wav", "flac": ".flac" },
+    "bitrates": [128, 192, 320],
+    "wav": {
+      "maxChannels": 2,
+      "maxSampleRate": 48000,
+      "bytesPerSample": 2,
+      "rf64ThresholdBytes": 4000000000
+    }
+  },
+  "video": {
+    "extension": ".mp4",
+    "audioBitrateKbps": 192,
+    "resolutionLimit": { "source": null, "1080": 1080, "720": 720 },
+    "crf": {
+      "h264": { "small": 28, "balanced": 23, "high": 18 },
+      "h265": { "small": 30, "balanced": 26, "high": 22 }
+    },
+    "copyable": {
+      "h264": ["yuv420p", "yuvj420p"],
+      "hevc": ["yuv420p", "yuvj420p", "yuv420p10le"]
+    },
+    "copySafeContainers": [".mp4", ".mov", ".m4v", ".mkv", ".webm", ".mts", ".m2ts", ".ts", ".3gp"]
+  }
+}

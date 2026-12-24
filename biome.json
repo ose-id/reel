@@ -1,9 +1,22 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
-  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
   "files": {
     "ignoreUnknown": true,
-    "includes": ["**", "!**/out", "!**/release", "!**/bun.lock"]
+    "includes": [
+      "**",
+      "!**/release",
+      "!**/bun.lock",
+      "!**/src-tauri/target",
+      "!**/src-tauri/gen",
+      "!**/src-tauri/binaries",
+      "!**/src/bindings",
+      "!**/dist"
+    ]
   },
   "formatter": {
     "enabled": true,
@@ -13,20 +26,34 @@
   },
   "linter": {
     "enabled": true,
-    "rules": { "preset": "recommended" }
+    "rules": {
+      "preset": "recommended"
+    }
   },
   "javascript": {
-    "formatter": { "quoteStyle": "single", "semicolons": "asNeeded", "trailingCommas": "all" }
+    "formatter": {
+      "quoteStyle": "single",
+      "semicolons": "asNeeded",
+      "trailingCommas": "all"
+    }
   },
   "html": {
     "experimentalFullSupportEnabled": true,
-    "formatter": { "enabled": true }
+    "formatter": {
+      "enabled": true
+    }
   },
   "css": {
-    "parser": { "tailwindDirectives": true }
+    "parser": {
+      "tailwindDirectives": true
+    }
   },
   "assist": {
     "enabled": true,
-    "actions": { "source": { "organizeImports": "on" } }
+    "actions": {
+      "source": {
+        "organizeImports": "on"
+      }
+    }
   }
 }
