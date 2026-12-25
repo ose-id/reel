@@ -112,6 +112,11 @@ export const id: Content = {
       'Ruang disk ±260 MB: exe, ditambah FFmpeg yang diekstrak saat pertama dibuka.',
       'Tidak perlu hak admin dan tidak perlu internet.',
     ],
+    gpu: {
+      title: 'Kartu grafis',
+      body: 'Reel bisa meng-encode H.264 dan H.265 8-bit di kartu grafis. Kalau tidak ada, prosesor yang mengerjakan.',
+      note: 'Diuji dengan NVIDIA dan Intel, AMD belum.',
+    },
   },
   faq: {
     title: ['Pertanyaan'],

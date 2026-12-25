@@ -120,6 +120,11 @@ export const en = {
       'About 260 MB of disk: the exe, plus FFmpeg unpacked on first run.',
       'No admin rights and no internet connection.',
     ],
+    gpu: {
+      title: 'Graphics cards',
+      body: 'Reel can encode H.264 and 8-bit H.265 on the graphics card. Without one, the processor does the work.',
+      note: 'Tested with NVIDIA and Intel, not yet with AMD.',
+    },
   },
   faq: {
     title: ['Questions'],
