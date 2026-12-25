@@ -88,7 +88,7 @@ const CODEC_NAMES: Record<string, string> = {
 }
 
 /** Nama codec seperti di kamera dan editor, mis. "H.264", "PCM 24-bit". */
-export function formatCodec(codec: string): string {
+function formatCodec(codec: string): string {
   const pcm = /^pcm_[suf](\d+)/.exec(codec)
   if (pcm) return `PCM ${pcm[1]}-bit`
   return CODEC_NAMES[codec] ?? codec.replace(/^pcm_.*/, 'PCM').toUpperCase()

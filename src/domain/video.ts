@@ -11,7 +11,7 @@ export type { VideoDepth, VideoFormat, VideoQuality, VideoResolution, VideoStrea
 /** H.264/H.265/salin menghasilkan MP4; ProRes dan DNxHR menghasilkan MOV untuk editing. */
 export const VIDEO_FORMATS = ['h264', 'h265', 'prores', 'dnxhr', 'copy'] as const satisfies readonly VideoFormat[]
 
-export type EditingFormat = Extract<VideoFormat, 'prores' | 'dnxhr'>
+type EditingFormat = Extract<VideoFormat, 'prores' | 'dnxhr'>
 
 export const isEditingFormat = (format: VideoFormat): format is EditingFormat =>
   format === 'prores' || format === 'dnxhr'

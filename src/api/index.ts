@@ -14,7 +14,7 @@ import { getCurrentWebview } from '@tauri-apps/api/webview'
 import { open } from '@tauri-apps/plugin-dialog'
 
 /** File yang diseret ke jendela. Tauri langsung memberi path lengkapnya. */
-export type FileDropEvent = { type: 'enter' } | { type: 'leave' } | { type: 'drop'; paths: string[] }
+type FileDropEvent = { type: 'enter' } | { type: 'leave' } | { type: 'drop'; paths: string[] }
 
 export const api = {
   async selectFiles(title: string, filterName: string): Promise<string[]> {

@@ -128,7 +128,6 @@ export const en = {
   dialogs: { pickVideos: 'Choose videos', videoFilter: 'Video', pickFolder: 'Choose output folder' },
   kind: { title: 'Convert to', label: 'Output type', audio: 'Audio', video: 'Video' },
   folder: {
-    title: 'Output folder',
     hint: 'Existing files are never overwritten. Duplicate names get (1), (2), and so on.',
     same: 'Same as the original file',
     change: 'Change…',

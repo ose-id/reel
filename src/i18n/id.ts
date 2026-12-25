@@ -11,7 +11,6 @@ export const id: Dictionary = {
   dialogs: { pickVideos: 'Pilih Video', videoFilter: 'Video', pickFolder: 'Pilih Folder Output' },
   kind: { title: 'Jadikan', label: 'Jenis hasil', audio: 'Audio', video: 'Video' },
   folder: {
-    title: 'Folder output',
     hint: 'File yang sudah ada tidak ditimpa. Nama bentrok diberi akhiran (1), (2), dst.',
     same: 'Sama dengan file asli',
     change: 'Ubah…',
