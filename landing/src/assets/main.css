@@ -161,6 +161,33 @@
     radial-gradient(ellipse 38% 34rem at 0% 88%, var(--glow), transparent 100%);
 }
 
+/* Scrollbar halaman yang tipis tanpa tombol panah. Properti standar hanya untuk browser tanpa
+   `::-webkit-scrollbar` (Firefox), karena di Chrome properti standar membatalkan gaya pseudo. */
+@supports selector(::-webkit-scrollbar) {
+  html::-webkit-scrollbar {
+    width: 10px;
+    background: white;
+  }
+
+  html::-webkit-scrollbar-thumb {
+    border: 3px solid transparent;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--color-sky-brand) 45%, transparent) padding-box;
+  }
+
+  html::-webkit-scrollbar-thumb:hover {
+    border-width: 2px;
+    background-color: var(--color-sky-brand);
+  }
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  html {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--color-sky-brand) 45%, transparent) white;
+  }
+}
+
 /* Masuk dan keluar layar (lihat directives/reveal.ts). */
 @media (prefers-reduced-motion: no-preference) {
   [data-reveal] {
