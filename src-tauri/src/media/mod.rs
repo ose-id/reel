@@ -2,10 +2,12 @@
 
 pub mod audio;
 pub(crate) mod convert;
+pub(crate) mod gpu;
 pub(crate) mod probe;
 pub(crate) mod process;
 pub(crate) mod progress;
 pub mod tools;
+pub mod tracks;
 pub mod video;
 
 fn strings(items: &[&str]) -> Vec<String> {

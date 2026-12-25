@@ -1,3 +1,4 @@
+import type { AudioStreamInfo } from '../bindings/AudioStreamInfo'
 import { estimateOutputSize, TYPICAL_SPEED } from './audio'
 import type { ConvertOptions, ProbedFile, QueueEntry, SizeRange } from './types'
 import {
@@ -25,7 +26,23 @@ interface WorkPlan {
   typicalRate: number
 }
 
-function videoInput(file: ProbedFile, options: ConvertOptions): VideoSizeInput {
+/** Info file plus trek audio yang dipilih di antrian. */
+type Source = ProbedFile & { tracks?: readonly number[] }
+
+/** Bentuk tiap file/trek audio hasil. Beberapa trek digabung jadi stereo, kecuali dipisah. */
+function audioOutputs(file: Source, options: ConvertOptions): (AudioStreamInfo | null)[] {
+  const chosen = (file.tracks ?? []).map((index) => {
+    const track = file.audioTracks[index]
+    return track && track.channels > 0 && track.sampleRate > 0
+      ? { channels: track.channels, sampleRate: track.sampleRate }
+      : null
+  })
+  if (chosen.length === 0) return [file.audio]
+  if (chosen.length === 1 || options.trackMode === 'split') return chosen
+  return [chosen[0] ? { channels: 2, sampleRate: chosen[0].sampleRate } : null]
+}
+
+function videoInput(file: Source, options: ConvertOptions): VideoSizeInput {
   return {
     format: options.videoFormat,
     quality: options.videoQuality,
@@ -35,12 +52,15 @@ function videoInput(file: ProbedFile, options: ConvertOptions): VideoSizeInput {
     inputSize: file.size,
     video: file.video,
     hasAudio: file.hasAudio,
+    audioOutputs: audioOutputs(file, options).filter((audio) => audio !== null),
+    doubleRate: options.doubleRate,
   }
 }
 
-export function planWork(file: ProbedFile, options: ConvertOptions): WorkPlan {
+export function planWork(file: Source, options: ConvertOptions): WorkPlan {
   if (options.kind === 'audio') {
-    return { key: `audio:${options.format}`, units: file.duration, typicalRate: TYPICAL_SPEED[options.format] }
+    const units = file.duration * audioOutputs(file, options).length
+    return { key: `audio:${options.format}`, units, typicalRate: TYPICAL_SPEED[options.format] }
   }
   const format = effectiveVideoFormat(options.videoFormat, file.video, file.path)
   return {
@@ -63,8 +83,13 @@ export function measureRate(plan: WorkPlan, elapsedSec: number): number | null {
 }
 
 /** Perkiraan ukuran file hasil (byte). */
-export function estimateSize(file: ProbedFile, options: ConvertOptions): SizeRange {
-  if (options.kind === 'audio') return estimateOutputSize(options.format, options.bitrate, file.duration, file.audio)
+export function estimateSize(file: Source, options: ConvertOptions): SizeRange {
+  if (options.kind === 'audio') {
+    const { format, bitrate, wavDepth } = options
+    return sumSizeRanges(
+      audioOutputs(file, options).map((audio) => estimateOutputSize(format, bitrate, file.duration, audio, wavDepth)),
+    )
+  }
   return estimateVideoSize(videoInput(file, options))
 }
 

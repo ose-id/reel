@@ -1,14 +1,34 @@
 import rules from '@shared/rules.json'
+import type { VideoDepth } from '../bindings/VideoDepth'
 import type { VideoFormat } from '../bindings/VideoFormat'
 import type { VideoQuality } from '../bindings/VideoQuality'
 import type { VideoResolution } from '../bindings/VideoResolution'
 import type { VideoStreamInfo } from '../bindings/VideoStreamInfo'
 import type { SizeRange } from './types'
 
-export type { VideoFormat, VideoQuality, VideoResolution, VideoStreamInfo }
+export type { VideoDepth, VideoFormat, VideoQuality, VideoResolution, VideoStreamInfo }
 
-/** Output video selalu MP4: diputar di HP, TV, WhatsApp, YouTube, dan editor. */
-export const VIDEO_FORMATS = ['h264', 'h265', 'copy'] as const satisfies readonly VideoFormat[]
+/** H.264/H.265/salin menghasilkan MP4; ProRes dan DNxHR menghasilkan MOV untuk editing. */
+export const VIDEO_FORMATS = ['h264', 'h265', 'prores', 'dnxhr', 'copy'] as const satisfies readonly VideoFormat[]
+
+export type EditingFormat = Extract<VideoFormat, 'prores' | 'dnxhr'>
+
+export const isEditingFormat = (format: VideoFormat): format is EditingFormat =>
+  format === 'prores' || format === 'dnxhr'
+
+/** Nama profil resmi ProRes/DNxHR untuk tiap tingkat kualitas. */
+export const EDITING_PROFILES: Record<EditingFormat, Record<VideoQuality, string>> = {
+  prores: { small: 'Proxy', balanced: '422', high: '422 HQ' },
+  dnxhr: { small: 'LB', balanced: 'SQ', high: 'HQX' },
+}
+
+/** Chroma dan bit per sampel dari nama pixel format ffmpeg; null = tidak dikenali. */
+export function pixelInfo(pixelFormat: string): { chroma: string; bits: number } | null {
+  const match = /^(?:yuvj?|yuva)(420|422|444)p(\d*)/.exec(pixelFormat)
+  if (!match) return null
+  const [, sampling = '420', bits] = match
+  return { chroma: [...sampling].join(':'), bits: Number(bits) || 8 }
+}
 
 export const VIDEO_QUALITIES = ['small', 'balanced', 'high'] as const satisfies readonly VideoQuality[]
 
@@ -60,6 +80,22 @@ export function effectiveVideoFormat(
   return format === 'copy' && !canCopyVideo(video, inputPath) ? 'h264' : format
 }
 
+/** Spesifikasi teknis hasil, mis. "libx264 · CRF 23 · 8-bit 4:2:0 · AAC 192k · .mp4"; '' untuk salin. */
+export function encodeSpec(format: VideoFormat, quality: VideoQuality, depth: VideoDepth, gpu: boolean): string {
+  if (format === 'copy') return ''
+  if (isEditingFormat(format)) {
+    const profile = EDITING_PROFILES[format][quality]
+    const picture = format === 'prores' || quality === 'high' ? '10-bit 4:2:2' : '8-bit 4:2:2'
+    const name = format === 'prores' ? `ProRes ${profile}` : `DNxHR ${profile}`
+    return `${name} · ${picture} · PCM 24-bit · .mov`
+  }
+  const crf = rules.video.crf[format][quality]
+  const codec = format === 'h265' ? 'libx265' : 'libx264'
+  const encoder = gpu ? `GPU ${format === 'h265' ? 'H.265' : 'H.264'} · Q ${crf}` : `${codec} · CRF ${crf}`
+  const bits = format === 'h265' ? depth : '8'
+  return `${encoder} · ${bits}-bit 4:2:0 · AAC ${VIDEO_AUDIO_BITRATE_KBPS}k · .mp4`
+}
+
 const even = (n: number) => Math.max(2, Math.trunc(n / 2) * 2)
 
 /**
@@ -88,6 +124,9 @@ const H264_BITS_PER_PIXEL: Record<VideoQuality, SizeRange> = {
   high: { min: 0.1, max: 0.3 },
 }
 const H265_SIZE_FACTOR = 0.6
+// ProRes dan DNxHR berbitrate hampir tetap: Proxy/LB, 422/SQ, HQ/HQX.
+const EDITING_BITS_PER_PIXEL: Record<VideoQuality, number> = { small: 0.72, balanced: 2.35, high: 3.55 }
+const PCM24_BYTES_PER_SAMPLE = 3
 const FALLBACK_VIDEO: VideoStreamInfo = {
   codec: '',
   width: 1920,
@@ -100,11 +139,16 @@ const FALLBACK_VIDEO: VideoStreamInfo = {
   pixelFormat: 'yuv420p',
 }
 
-/** Piksel per detik hasil encode. Interlaced di-deinterlace ke jumlah frame yang sama. */
-function encodedPixelsPerSecond(video: VideoStreamInfo | null, resolution: VideoResolution): number {
+/** Piksel per detik hasil encode. Interlaced: satu frame per frame, atau per field (`doubleRate`). */
+function encodedPixelsPerSecond(
+  video: VideoStreamInfo | null,
+  resolution: VideoResolution,
+  doubleRate = false,
+): number {
   const source = video ?? FALLBACK_VIDEO
   const { width, height } = outputDimensions(source, resolution)
-  return width * height * (source.fps || FALLBACK_VIDEO.fps)
+  const rate = (source.fps || FALLBACK_VIDEO.fps) * (doubleRate && source.interlaced ? 2 : 1)
+  return width * height * rate
 }
 
 export interface VideoSizeInput {
@@ -118,6 +162,9 @@ export interface VideoSizeInput {
   inputPath: string
   video: VideoStreamInfo | null
   hasAudio: boolean
+  /** Bentuk tiap trek audio hasil; kosong/tidak diisi = satu trek stereo 48 kHz. */
+  audioOutputs?: readonly { channels: number; sampleRate: number }[]
+  doubleRate?: boolean
 }
 
 /**
@@ -130,21 +177,30 @@ function effectiveEncode(input: VideoSizeInput) {
     format: effectiveVideoFormat(input.format, input.video, input.inputPath),
     quality: forced ? 'balanced' : input.quality,
     resolution: forced ? 'source' : input.resolution,
+    doubleRate: !forced && input.doubleRate === true,
   } as const
 }
 
 /** Perkiraan ukuran MP4 hasil (byte). Encode ulang hanya perkiraan kasar karena tergantung isi video. */
 export function estimateVideoSize(input: VideoSizeInput): SizeRange {
   const seconds = Math.max(0, input.durationSec)
-  const { format, quality, resolution } = effectiveEncode(input)
+  const { format, quality, resolution, doubleRate } = effectiveEncode(input)
   if (format === 'copy') {
     // Video disalin apa adanya; hanya audio yang mungkin di-encode ulang (selisih kecil).
     return { min: input.inputSize * 0.9, max: input.inputSize * 1.05 }
   }
+  const pixels = encodedPixelsPerSecond(input.video, resolution, doubleRate) * seconds
+  const outputs = input.audioOutputs?.length ? input.audioOutputs : [{ channels: 2, sampleRate: 48_000 }]
+  if (isEditingFormat(format)) {
+    const pcm = input.hasAudio
+      ? outputs.reduce((sum, a) => sum + a.channels * a.sampleRate * PCM24_BYTES_PER_SAMPLE, 0) * seconds
+      : 0
+    const bytes = (pixels * EDITING_BITS_PER_PIXEL[quality]) / 8 + pcm
+    return { min: bytes * 0.85, max: bytes * 1.15 }
+  }
   const bpp = H264_BITS_PER_PIXEL[quality]
   const factor = format === 'h265' ? H265_SIZE_FACTOR : 1
-  const pixels = encodedPixelsPerSecond(input.video, resolution) * seconds
-  const audio = input.hasAudio ? ((VIDEO_AUDIO_BITRATE_KBPS * 1000) / 8) * seconds : 0
+  const audio = input.hasAudio ? ((VIDEO_AUDIO_BITRATE_KBPS * 1000) / 8) * seconds * outputs.length : 0
   return {
     min: (pixels * bpp.min * factor) / 8 + audio,
     max: (pixels * bpp.max * factor) / 8 + audio,
@@ -159,12 +215,14 @@ export function estimateVideoSize(input: VideoSizeInput): SizeRange {
 export const TYPICAL_VIDEO_RATE: Record<VideoFormat, number> = {
   h264: 120_000_000,
   h265: 45_000_000,
+  prores: 60_000_000,
+  dnxhr: 150_000_000,
   copy: 150_000_000,
 }
 
 /** Banyaknya "pekerjaan" satu file dalam satuan TYPICAL_VIDEO_RATE. */
 export function videoWorkUnits(input: VideoSizeInput): number {
-  const { format, resolution } = effectiveEncode(input)
+  const { format, resolution, doubleRate } = effectiveEncode(input)
   if (format === 'copy') return input.inputSize
-  return encodedPixelsPerSecond(input.video, resolution) * Math.max(0, input.durationSec)
+  return encodedPixelsPerSecond(input.video, resolution, doubleRate) * Math.max(0, input.durationSec)
 }

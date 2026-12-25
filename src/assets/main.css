@@ -44,11 +44,19 @@
 
   /* Tailwind v4 mengembalikan cursor tombol ke default; aplikasi desktop ini tetap pakai pointer. */
   button:not(:disabled),
-  [role="button"]:not(:disabled) {
+  [role="button"]:not(:disabled),
+  summary,
+  label:has(input:not(:disabled)) {
     @apply cursor-pointer;
   }
 
-  button:focus-visible {
+  input[type="checkbox"] {
+    @apply accent-zinc-900 dark:accent-zinc-100;
+  }
+
+  button:focus-visible,
+  summary:focus-visible,
+  input:focus-visible {
     @apply outline-2 outline-offset-2 outline-zinc-900 dark:outline-zinc-100;
   }
 }

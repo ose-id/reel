@@ -17,7 +17,15 @@ Aturan menjalankan FFmpeg dan membangun argumennya untuk audio dan video. Baca s
 
 ## Probe
 
-`media::probe` membaca durasi, trek audio pertama (channel, sample rate, codec), dan trek video pertama (codec, ukuran, SAR, fps, `interlaced`/`progressive`, HDR, `pix_fmt`). Cover art (`attached_pic`) diabaikan. Hanya trek pertama yang dikonversi.
+`media::probe` membaca durasi, waktu mulai, timecode, semua trek audio (channel, sample rate, codec, judul/bahasa), dan trek video pertama (codec, ukuran, SAR, fps, `interlaced`/`progressive`, HDR, `pix_fmt`). Cover art (`attached_pic`) diabaikan.
+
+## Trek audio
+
+`media/tracks.rs`. Tanpa pilihan: `-map 0:a:0`. Beberapa trek digabung jadi stereo (`Mix`): tepat dua trek mono memakai `amerge` (kiri/kanan, volume tidak berubah), selain itu `amix`. `Split`: hasil audio = satu file per trek (`nama - track N`; jika satu gagal, semuanya dihapus), hasil video = beberapa trek.
+
+## Potongan rekaman
+
+Potongan MPEG-TS (`.mts`, `.m2ts`, `.ts`) disambung dengan protokol `concat:a|b`; durasi = jumlah semua potongan.
 
 ## Audio
 
@@ -25,25 +33,29 @@ Aturan menjalankan FFmpeg dan membangun argumennya untuk audio dan video. Baca s
 | ------ | ---------------------------------- | ------ |
 | MP3    | `libmp3lame -b:a Nk`               | `mp3`  |
 | M4A    | `aac -b:a Nk -movflags +faststart` | `ipod` |
-| WAV    | `pcm_s16le`                        | `wav`  |
+| WAV    | `pcm_s16le` atau `pcm_s24le`       | `wav`  |
 | FLAC   | `flac`                             | `flac` |
 
 **WAV** (`wav_args`, aturan di `Rules::wav_target` dan `wavTarget`):
 
-- Selalu PCM 16-bit, maksimal stereo 48 kHz, header standar 44 byte tanpa metadata (`-map_metadata -1 -fflags +bitexact`). WAV extensible (5.1, di atas 48 kHz) dan chunk `LIST` tidak terbaca di sebagian software.
+- PCM 16-bit (default) atau 24-bit, maksimal stereo 48 kHz, header standar 44 byte tanpa metadata (`-map_metadata -1 -fflags +bitexact`). WAV extensible (5.1, di atas 48 kHz) dan chunk `LIST` tidak terbaca di sebagian software.
 - 5.1 di-downmix ke stereo. 88,2/176,4 kHz turun ke 44,1 kHz dan 96/192 kHz ke 48 kHz. Mono dan sample rate ≤ 48 kHz dibiarkan.
 - Jika hasil bisa **lebih dari 4 GB** (±6,2 jam stereo 48 kHz), pakai `-rf64 auto`. WAV biasa di atas 4 GB **rusak**, dan ffmpeg hanya memberi warning yang tersembunyi oleh `-v error`. Karena itu `audio` dan `durationSec` dari ffprobe wajib ada; jika tidak diketahui, RF64 dipilih demi aman.
 
 **FLAC** menyimpan channel dan sample rate asli (5.1 dan hi-res tidak di-downmix).
 
-## Video (MP4)
+## Video
 
-Output selalu MP4 (`-movflags +faststart`, `-max_muxing_queue_size 9999`).
+H.264, H.265, dan salin menghasilkan MP4 (`-movflags +faststart`); ProRes dan DNxHR menghasilkan MOV. Semua memakai `-max_muxing_queue_size 9999`.
 
-- Hanya trek video dan audio pertama; subtitle, data GoPro, dan timecode tidak ikut.
-- Audio selalu AAC 192k. Lebih dari 2 channel di-downmix ke stereo. Sumber tanpa audio menghasilkan MP4 tanpa audio.
-- **Encode** (`encode_args`): H.264 (`libx264`, `-preset fast`, `-profile:v high`) atau H.265 (`libx265`, tag `hvc1`). CRF per kualitas ada di `video.crf` (`shared/rules.json`). Hasil 8-bit 4:2:0 (`format=yuv420p`).
-- **Rantai filter** (`filters`): deinterlace → skala → HDR ke SDR → `yuv420p`.
+- Satu trek video; subtitle dan data GoPro tidak ikut.
+- Timecode diteruskan dengan `-timecode` hanya untuk frame rate standar (`TIMECODE_RATES` di `jobs.rs`). Tanggal file hasil disamakan dengan sumber.
+- Audio MP4 selalu AAC 192k. Lebih dari 2 channel di-downmix ke stereo. Sumber tanpa audio menghasilkan MP4 tanpa audio.
+- **Encode** (`encode_args`): H.264 (`libx264`, `-preset fast`, `-profile:v high`) atau H.265 (`libx265`, tag `hvc1`). CRF per kualitas ada di `video.crf` (`shared/rules.json`). Hasil 8-bit 4:2:0 (`format=yuv420p`); H.265 boleh 10-bit (`yuv420p10le`, `main10`).
+- **Format editing**: ProRes (`prores_ks`, profil Proxy/422/HQ, `yuv422p10le`) dan DNxHR (`dnxhd`, `dnxhr_lb`/`sq` 8-bit, `hqx` 10-bit) dengan audio `pcm_s24le`.
+- **50p/60p** (`doubleRate`): hanya jika probe bilang interlaced, `bwdif=mode=send_field:deint=all`.
+- **GPU** (`media/gpu.rs`): NVENC → Quick Sync → AMF, dicoba dengan encode beberapa frame karena encoder bisa terdaftar tanpa perangkat. Hanya H.264 dan H.265 8-bit; gagal diulang di CPU dengan `Message::GpuFallback`.
+- **Rantai filter** (`filters`): deinterlace → skala → HDR ke SDR → format piksel.
   - Deinterlace selalu ada: `bwdif=mode=send_frame:parity=auto:deint=interlaced` (mengikuti tanda per frame dari decoder), atau `deint=all` jika probe yakin interlaced. **Jangan** diganti menjadi "hanya jika probe bilang interlaced": tidak semua rekaman ditandai benar di header.
   - Skala (`scale_filter`) menghasilkan piksel persegi (DV/DVD anamorfik dilebarkan), sisi pendek dibatasi `video.resolutionLimit`, dimensi genap, dan tidak memperbesar. Ditulis sebagai ekspresi ffmpeg karena rotasi video HP baru diterapkan sebelum filter. `scale_filter` dan `outputDimensions` (untuk perkiraan) harus tetap rumus yang sama.
   - HDR (PQ/HLG) di-tonemap ke SDR BT.709 setelah skala (tonemap berat), dan hasilnya diberi tag BT.709.
@@ -51,7 +63,7 @@ Output selalu MP4 (`-movflags +faststart`, `-max_muxing_queue_size 9999`).
   - Hanya jika `Rules::can_copy_video`: codec H.264/HEVC, pixel format 4:2:0 (HEVC juga 10-bit), **dan** wadah dengan timestamp yang benar (`video.copySafeContainers`).
   - H.264 dari AVI yang disalin ke MP4 "sukses" tanpa error tetapi urutan frame salah. H.264 4:2:2/4:4:4 atau 10-bit sering tampil sebagai layar hitam di HP dan TV. Karena itu keduanya di-encode ulang.
   - Jika tidak aman, atau salin gagal (timestamp rusak pada file kamera), `jobs.rs` mengulang dengan encode H.264 dan mengisi `JobUpdate.note`.
-- **Verifikasi** (`verify_video`): sebelum diberi nama akhir, MP4 harus punya trek video, punya audio jika sumbernya punya, dan durasi tidak terpotong (≥ 90% sumber). Menangkap hasil "sukses" yang sebenarnya tidak utuh.
+- **Verifikasi** (`verify_video`): sebelum diberi nama akhir, hasil harus punya trek video, punya audio jika sumbernya punya, dan durasi tidak terpotong (≥ 90% sumber). Menangkap hasil "sukses" yang sebenarnya tidak utuh.
 
 ## Menambah format audio
 
@@ -63,7 +75,7 @@ Output selalu MP4 (`-movflags +faststart`, `-max_muxing_queue_size 9999`).
 
 ## Menambah format atau opsi video
 
-Output video sengaja selalu MP4.
+Hasil untuk dibagikan selalu MP4; format editing memakai MOV.
 
 1. `model.rs` (varian enum), `shared/rules.json` (CRF, batas resolusi).
 2. `media/video.rs` (argumen).

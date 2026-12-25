@@ -27,12 +27,12 @@
     "wav": {
       "maxChannels": 2,
       "maxSampleRate": 48000,
-      "bytesPerSample": 2,
       "rf64ThresholdBytes": 4000000000
     }
   },
   "video": {
     "extension": ".mp4",
+    "editingExtension": ".mov",
     "audioBitrateKbps": 192,
     "resolutionLimit": { "source": null, "1080": 1080, "720": 720 },
     "crf": {

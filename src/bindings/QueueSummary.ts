@@ -4,4 +4,8 @@ export type QueueSummary = { succeeded: number, failed: number, cancelled: numbe
 /**
  * Folder output terakhir yang berhasil ditulis, untuk tombol "Buka folder output".
  */
-lastOutputDir: string | null, };
+lastOutputDir: string | null, 
+/**
+ * Laporan CSV yang ditulis, jika diminta.
+ */
+reportPath: string | null, };

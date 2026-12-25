@@ -1,5 +1,5 @@
-import type { SizeRange } from '@domain/types'
-import type { VideoStreamInfo } from '@domain/video'
+import type { AudioTrackInfo, SizeRange } from '@domain/types'
+import { pixelInfo, type VideoStreamInfo } from '@domain/video'
 import { t } from '../i18n'
 
 /** Angka dengan pemisah desimal sesuai bahasa aktif. */
@@ -69,6 +69,45 @@ export function formatVideoInfo(video: VideoStreamInfo): string {
   const scan = video.interlaced ? 'i' : video.progressive ? 'p' : ' fps'
   const fps = video.fps ? `${rate}${scan}` : ''
   return [`${video.width}×${video.height}`, fps, video.hdr ? 'HDR' : ''].filter(Boolean).join(' ')
+}
+
+const CODEC_NAMES: Record<string, string> = {
+  h264: 'H.264',
+  hevc: 'H.265',
+  mpeg2video: 'MPEG-2',
+  mpeg4: 'MPEG-4',
+  dvvideo: 'DV',
+  prores: 'ProRes',
+  dnxhd: 'DNxHD',
+  wmv3: 'WMV',
+  aac: 'AAC',
+  ac3: 'AC-3',
+  eac3: 'E-AC-3',
+  mp3: 'MP3',
+  mp2: 'MP2',
+}
+
+/** Nama codec seperti di kamera dan editor, mis. "H.264", "PCM 24-bit". */
+export function formatCodec(codec: string): string {
+  const pcm = /^pcm_[suf](\d+)/.exec(codec)
+  if (pcm) return `PCM ${pcm[1]}-bit`
+  return CODEC_NAMES[codec] ?? codec.replace(/^pcm_.*/, 'PCM').toUpperCase()
+}
+
+const CHANNEL_LAYOUTS: Record<number, string> = { 1: 'mono', 2: 'stereo', 6: '5.1', 8: '7.1' }
+
+/** "AC-3 5.1 48 kHz". */
+export function formatAudioTrack({ codec, channels, sampleRate }: AudioTrackInfo): string {
+  const layout = channels ? (CHANNEL_LAYOUTS[channels] ?? `${channels} ch`) : ''
+  const rate = sampleRate ? `${decimal(Number((sampleRate / 1000).toFixed(1)).toString())} kHz` : ''
+  return [formatCodec(codec), layout, rate].filter(Boolean).join(' ')
+}
+
+/** Info lengkap sumber video: "H.264 1920×1080 25i · 4:2:0 8-bit". */
+export function formatVideoSource(video: VideoStreamInfo): string {
+  const pixels = pixelInfo(video.pixelFormat)
+  const picture = `${formatCodec(video.codec)} ${formatVideoInfo(video)}`
+  return pixels ? `${picture} · ${pixels.chroma} ${pixels.bits}-bit` : picture
 }
 
 export function fileName(path: string): string {

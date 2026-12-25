@@ -1,13 +1,29 @@
 import { type MeasuredRates, recordRate } from '@domain/estimate'
-import type { ConvertOptions, JobUpdate, Message, QueueEntry, RejectedFile } from '@domain/types'
+import { parseOptions, settingsKey } from '@domain/options'
+import { groupRecordings, toEntry } from '@domain/recording'
+import type { ConvertOptions, JobUpdate, Message, ProbedFile, QueueEntry, RejectedFile } from '@domain/types'
 import { locale } from '@shared/locale'
-import { computed, reactive, ref } from 'vue'
+import rules from '@shared/rules.json'
+import { computed, reactive, ref, watch } from 'vue'
 import { api } from '../api'
 import { t, translateMessage } from '../i18n'
+import { fileName } from '../utils/format'
 import { useToasts } from './useToasts'
 
 const MAX_REJECTED_IN_TOAST = 3
 const PROBE_BATCH_SIZE = 100
+const OPTIONS_KEY = 'reel.options'
+
+function loadOptions(): ConvertOptions {
+  try {
+    return parseOptions(JSON.parse(localStorage.getItem(OPTIONS_KEY) ?? 'null'))
+  } catch {
+    return parseOptions(null)
+  }
+}
+
+/** Semua path asli satu baris antrian (lebih dari satu jika potongan digabung). */
+const pathsOf = (entry: QueueEntry) => entry.chunks?.map((file) => file.path) ?? [entry.path]
 
 /**
  * State dan aksi utama aplikasi: antrian, opsi, dan komunikasi ke Rust lewat `api`.
@@ -20,19 +36,20 @@ export function useConverter() {
   const running = ref(false)
   const cancelling = ref(false)
   const adding = ref(false)
-  const options = reactive<ConvertOptions>({
-    kind: 'audio',
-    format: 'mp3',
-    bitrate: 192,
-    videoFormat: 'h264',
-    videoQuality: 'balanced',
-    videoResolution: 'source',
-    outputDir: null,
-  })
+  // Setelan terakhir diingat, supaya tidak memilih ulang tiap membuka aplikasi.
+  const options = reactive(loadOptions())
+  watch(options, (value) => localStorage.setItem(OPTIONS_KEY, JSON.stringify(value)))
   const lastOutputDir = ref<string | null>(null)
 
   const pending = computed(() => queue.value.filter((item) => item.status !== 'done'))
-  const canStart = computed(() => !running.value && !adding.value && pending.value.length > 0)
+  /** Sudah selesai, tetapi setelan sekarang akan menghasilkan file yang berbeda. */
+  const stale = computed(() =>
+    queue.value.filter((item) => item.status === 'done' && item.doneKey !== settingsKey(options, item.tracks)),
+  )
+  // File baru didahulukan: yang sudah selesai hanya diulang jika tidak ada yang menunggu.
+  const targets = computed(() => (pending.value.length ? pending.value : stale.value))
+  const redoCount = computed(() => (pending.value.length ? 0 : stale.value.length))
+  const canStart = computed(() => !running.value && !adding.value && targets.value.length > 0)
   const openableDir = computed(() => options.outputDir ?? lastOutputDir.value)
 
   const stats = computed(() => {
@@ -56,11 +73,15 @@ export function useConverter() {
     entry.note = update.note
     if (update.outputPath) entry.outputPath = update.outputPath
     if (update.outputSize !== undefined) entry.outputSize = update.outputSize
+    if (update.outputCount !== undefined) entry.outputCount = update.outputCount
 
     if (update.status === 'processing' && !entry.startedAt) entry.startedAt = Date.now()
-    if (update.status === 'done' && entry.startedAt) {
-      entry.finishedAt = Date.now()
-      recordRate(measuredRates, entry, options)
+    if (update.status === 'done') {
+      entry.doneKey = settingsKey(options, entry.tracks)
+      if (entry.startedAt) {
+        entry.finishedAt = Date.now()
+        recordRate(measuredRates, entry, options)
+      }
     }
   }
 
@@ -75,34 +96,53 @@ export function useConverter() {
     return addChain
   }
 
-  async function addPathsNow(paths: string[]): Promise<void> {
+  /** Folder dibuka menjadi daftar videonya. */
+  async function expand(paths: string[]): Promise<string[]> {
+    const { files, emptyFolder, truncated } = await api.expandPaths(paths)
+    if (emptyFolder) show(t.value.toasts.emptyFolder, 'info')
+    if (truncated) show(t.value.toasts.truncated(rules.maxItems), 'info', 8000)
+    return files
+  }
+
+  async function addPathsNow(dropped: string[]): Promise<void> {
     if (running.value) {
       show(t.value.toasts.running, 'error')
       return
     }
-    const existing = new Set(queue.value.map((item) => item.path.toLowerCase()))
+    adding.value = true
+    addingProgress.value = { done: 0, total: 0 }
+    let paths: string[] = []
+    try {
+      paths = await expand(dropped)
+    } catch (err) {
+      show(t.value.toasts.readFailed(errorText(err)), 'error')
+    }
+    const existing = new Set(queue.value.flatMap(pathsOf).map((path) => path.toLowerCase()))
     const fresh = [...new Set(paths)].filter((p) => !existing.has(p.toLowerCase()))
     const duplicates = paths.length - fresh.length
     if (duplicates > 0) show(t.value.toasts.duplicates(duplicates), 'info')
-    if (fresh.length === 0) return
+    if (fresh.length === 0) {
+      adding.value = false
+      return
+    }
 
-    adding.value = true
     addingProgress.value = { done: 0, total: fresh.length }
     const rejected: RejectedFile[] = []
+    const added: ProbedFile[] = []
     try {
       // Per kelompok, supaya file pertama sudah tampil sebelum semuanya selesai dibaca.
       for (let start = 0; start < fresh.length; start += PROBE_BATCH_SIZE) {
         const batch = fresh.slice(start, start + PROBE_BATCH_SIZE)
         const result = await api.probeFiles(batch)
-        for (const file of result.accepted) {
-          queue.value.push({ ...file, id: crypto.randomUUID(), status: 'waiting', progress: 0 })
-        }
+        for (const file of result.accepted) queue.value.push(toEntry([file], crypto.randomUUID()))
+        added.push(...result.accepted)
         rejected.push(...result.rejected)
         addingProgress.value = { done: start + batch.length, total: fresh.length }
       }
     } catch (err) {
       show(t.value.toasts.readFailed(errorText(err)), 'error')
     } finally {
+      joinRecordings(added)
       adding.value = false
     }
 
@@ -113,6 +153,63 @@ export function useConverter() {
       show(t.value.toasts.rejected(rejected.length, shown.join('; ')), 'error', 8000)
     }
   }
+
+  /** Gabungkan potongan kamera di antara file yang baru ditambahkan. */
+  function joinRecordings(added: ProbedFile[]): void {
+    const groups = groupRecordings(added).filter((group) => group.length > 1)
+    if (groups.length === 0) return
+    const replaced = new Map<string, QueueEntry | null>()
+    let files = 0
+    for (const [first, ...rest] of groups) {
+      if (!first) continue
+      replaced.set(first.path, toEntry([first, ...rest], crypto.randomUUID()))
+      for (const file of rest) replaced.set(file.path, null)
+      files += rest.length + 1
+    }
+    queue.value = queue.value.flatMap((entry) => {
+      const joined = replaced.get(entry.path)
+      if (joined === undefined) return [entry]
+      return joined ? [joined] : []
+    })
+    show(t.value.toasts.joined(files, groups.length), 'info', 8000)
+  }
+
+  /** Batalkan penggabungan: tiap potongan jadi baris sendiri lagi. */
+  function splitEntry(id: string): void {
+    if (running.value) return
+    queue.value = queue.value.flatMap((entry) =>
+      entry.id === id && entry.chunks ? entry.chunks.map((file) => toEntry([file], crypto.randomUUID())) : [entry],
+    )
+  }
+
+  function setTracks(id: string, tracks: number[]): void {
+    const entry = queue.value.find((item) => item.id === id)
+    if (entry && !running.value) entry.tracks = [...tracks]
+  }
+
+  /** Pakai pilihan trek yang sama untuk semua file dengan jumlah trek yang sama. */
+  function applyTracks(tracks: number[], trackCount: number): void {
+    if (running.value) return
+    for (const entry of queue.value) {
+      if (entry.audioTracks.length === trackCount) entry.tracks = [...tracks]
+    }
+  }
+
+  async function takeOpened(): Promise<void> {
+    const paths = await api.takeOpenedPaths()
+    if (paths.length > 0) await addPaths(paths)
+  }
+
+  async function attempt(action: () => Promise<void>): Promise<void> {
+    try {
+      await action()
+    } catch (err) {
+      show(errorText(err), 'error')
+    }
+  }
+
+  const openResult = (path: string) => attempt(() => api.openResult(path))
+  const revealResult = (path: string) => attempt(() => api.revealResult(path))
 
   async function pickFiles(): Promise<void> {
     const { pickVideos, videoFilter } = t.value.dialogs
@@ -131,7 +228,7 @@ export function useConverter() {
 
   async function start(): Promise<void> {
     if (!canStart.value) return
-    const items = pending.value
+    const items = targets.value
     for (const item of items) {
       item.status = 'waiting'
       item.progress = 0
@@ -139,12 +236,21 @@ export function useConverter() {
       item.note = undefined
       item.startedAt = undefined
       item.finishedAt = undefined
+      item.doneKey = undefined
+      item.outputPath = undefined
+      item.outputSize = undefined
+      item.outputCount = undefined
     }
 
     running.value = true
     try {
       const request = {
-        items: items.map(({ id, path }) => ({ id, path })),
+        items: items.map(({ id, path, chunks, tracks }) => ({
+          id,
+          path,
+          parts: chunks?.slice(1).map((file) => file.path) ?? [],
+          tracks: [...tracks],
+        })),
         options: { ...options },
         locale: locale.value,
       }
@@ -156,6 +262,7 @@ export function useConverter() {
       })
       if (summary.lastOutputDir) lastOutputDir.value = summary.lastOutputDir
       show(t.value.toasts.finished(t.value.result(summary)), summary.failed > 0 ? 'error' : 'success')
+      if (summary.reportPath) show(t.value.toasts.report(fileName(summary.reportPath)), 'info', 8000)
     } catch (err) {
       show(errorText(err), 'error')
     } finally {
@@ -181,12 +288,8 @@ export function useConverter() {
   }
 
   async function openOutputDir(): Promise<void> {
-    if (!openableDir.value) return
-    try {
-      await api.openFolder(openableDir.value)
-    } catch (err) {
-      show(errorText(err), 'error')
-    }
+    const dir = openableDir.value
+    if (dir) await attempt(() => api.openFolder(dir))
   }
 
   return {
@@ -197,6 +300,7 @@ export function useConverter() {
     addingProgress,
     options,
     pending,
+    redoCount,
     canStart,
     stats,
     measuredRates,
@@ -209,6 +313,12 @@ export function useConverter() {
     cancel,
     pickOutputDir,
     openOutputDir,
+    splitEntry,
+    setTracks,
+    applyTracks,
+    takeOpened,
+    openResult,
+    revealResult,
   }
 }
 

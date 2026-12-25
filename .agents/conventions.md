@@ -6,7 +6,7 @@ Baca sebelum menambah komponen, mengubah tampilan, atau menulis kode baru.
 
 - UI aplikasi dan landing: **Inggris (default)** dan **Indonesia**, dipilih lewat `shared/locale.ts` (tersimpan di `localStorage` `reel.locale`). Tidak memakai pustaka i18n: kamus bertipe `src/i18n/{en,id}.ts` dan `landing/src/content/{en,id}.ts`; TypeScript menolak kamus yang tidak lengkap.
 - Teks baru selalu ditambah di kedua kamus, tidak ditulis langsung di komponen. Komponen membaca `t` (aplikasi) atau `content` (landing); daftar opsi yang berlabel dibuat `computed`.
-- Rust tidak mengirim kalimat: kesalahan dan keterangan berupa `Message` (kode + parameter) di `model.rs`, diterjemahkan UI. Kode baru = varian di `model.rs` + teks di kedua kamus.
+- Rust tidak mengirim kalimat (kecuali toast dan dialog tutup di `notification.rs`): kesalahan dan keterangan berupa `Message` (kode + parameter) di `model.rs`, diterjemahkan UI. Kode baru = varian di `model.rs` + teks di kedua kamus.
 - README berbahasa Inggris; komentar dan dokumen `.agents/` berbahasa Indonesia.
 - Nama variabel, fungsi, dan tipe: bahasa Inggris.
 - Komentar menjelaskan _kenapa_, bukan _apa_.
@@ -25,21 +25,23 @@ Prioritas: **Tailwind** (class di template) > `<style scoped>` > file `.css`.
 
 Tampilan utilitas yang tenang, bukan "AI slop".
 
-- Palet zinc. Warna hanya untuk status: hijau selesai, merah gagal, kuning dibatalkan.
+- Palet zinc. Warna hanya untuk status: hijau selesai, merah gagal, kuning dibatalkan dan peringatan.
+- Format disebut dengan nama teknisnya dulu, artinya di sebelah. Satu nama untuk satu hal.
+- Uji perubahan tampilan di 760×520 sampai 3840×2081, bahasa Inggris dan Indonesia.
 - Sudut tajam, angka `tabular-nums`, font Segoe UI Variable / Cascadia Mono.
 - Hindari gradien, ikon dekoratif, emoji, dan kartu membulat besar.
 - Wajib mendukung dark mode (`dark:` mengikuti sistem) dan lebar jendela minimum 760 px.
 - Tombol memakai cursor pointer (global di `main.css`); tombol nonaktif `not-allowed`.
 - Animasi hanya yang fungsional dan dibungkus `motion-safe:`.
 - Aturan di bagian ini untuk aplikasi desktop. Gaya landing berbeda, lihat `landing/README.md`.
-- Setiap tampilan kosong harus tetap informatif (lihat `EmptyState`: ikon, langkah, format).
+- Setiap tampilan kosong harus tetap informatif (lihat `EmptyState`: ikon, apa yang bisa diseret, format).
 
 ## Komponen
 
-- Pakai komponen `components/ui/` yang sudah ada sebelum membuat tombol atau kontrol baru: `BaseButton`, `SegmentedControl`, `OptionSection`, `DropIcon`, `DotGrid`, `AppLogo`.
+- Pakai komponen `components/ui/` yang sudah ada sebelum membuat tombol atau kontrol baru: `BaseButton`, `SegmentedControl`, `OptionSection`, `CheckOption`, `Disclosure`, `DropIcon`, `DotGrid`, `AppLogo`.
 - Komponen menerima data lewat props dan mengirim aksi lewat emits. State global ada di composable; pemanggilan Rust hanya lewat `src/api/`.
 - `<script setup lang="ts">`, props dan emits bertipe, `defineModel` untuk v-model.
-- Satu tanggung jawab per komponen. Panel opsi dipecah: `components/options/`: `OptionsPanel` → `AudioOptions` + `AudioGuide` atau `VideoOptions` + `VideoGuide`.
+- Satu tanggung jawab per komponen. Panel opsi dipecah: `components/options/`: `OptionsPanel` → `AudioOptions` + `AudioGuide` atau `VideoOptions` + `FormatList` + `VideoGuide`.
 - Aksesibilitas: grup tombol pilihan memakai `fieldset` + `legend.sr-only`; SVG dekoratif `aria-hidden`; progress bar punya `role="progressbar"`.
 
 ## Kode

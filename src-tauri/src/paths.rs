@@ -21,9 +21,19 @@ pub fn unique_output_path(dir: &Path, base_name: &str, extension: &str) -> PathB
     candidate
 }
 
-/// Nama sama dengan input, ekstensi baru, di `output_dir` atau folder file asli.
-pub fn resolve_output_path(input: &Path, extension: &str, output_dir: Option<&str>) -> PathBuf {
-    let base = input.file_stem().unwrap_or_default().to_string_lossy();
+/// Nama sama dengan input (plus `suffix`), ekstensi baru, di `output_dir` atau folder file asli.
+pub fn resolve_output_path(
+    input: &Path,
+    suffix: &str,
+    extension: &str,
+    output_dir: Option<&str>,
+) -> PathBuf {
+    let mut base = input
+        .file_stem()
+        .unwrap_or_default()
+        .to_string_lossy()
+        .into_owned();
+    base.push_str(suffix);
     let dir = match output_dir {
         Some(dir) => PathBuf::from(dir),
         None => input.parent().map(Path::to_path_buf).unwrap_or_default(),

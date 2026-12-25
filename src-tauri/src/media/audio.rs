@@ -2,8 +2,9 @@
 
 use serde::Deserialize;
 
+use super::tracks::{self, SelectedTrack};
 use super::{input_prefix, output_suffix, strings};
-use crate::model::{AudioFormat, AudioStreamInfo};
+use crate::model::{AudioFormat, AudioStreamInfo, WavDepth};
 use crate::rules::RULES;
 
 #[derive(Debug, Clone, Deserialize)]
@@ -16,12 +17,22 @@ pub struct AudioJob {
     pub bitrate: u32,
     /// 0 = tidak diketahui.
     pub duration_sec: f64,
+    /// Bentuk audio yang akan ditulis (trek terpilih, sesudah digabung).
     pub audio: Option<AudioStreamInfo>,
+    /// Kosong = trek pertama; lebih dari satu = digabung ke stereo.
+    #[serde(default)]
+    pub tracks: Vec<SelectedTrack>,
+    #[serde(default)]
+    pub wav_depth: WavDepth,
 }
 
-/// WAV standar: PCM 16-bit, maks. stereo 48 kHz, header 44 byte tanpa metadata.
+/// WAV standar: PCM 16-bit (atau 24-bit jika diminta), maks. stereo 48 kHz, tanpa metadata.
 fn wav_args(job: &AudioJob) -> Vec<String> {
-    let mut args = strings(&["-c:a", "pcm_s16le"]);
+    let codec = match job.wav_depth {
+        WavDepth::Pcm16 => "pcm_s16le",
+        WavDepth::Pcm24 => "pcm_s24le",
+    };
+    let mut args = strings(&["-c:a", codec]);
     let target = job.audio.map(|source| RULES.wav_target(source));
     if let (Some(source), Some(target)) = (job.audio, target) {
         if target.channels != source.channels {
@@ -33,7 +44,9 @@ fn wav_args(job: &AudioJob) -> Vec<String> {
     }
     // Ukuran tidak bisa dihitung → pilih aman: RF64 jika ternyata lebih dari 4 GiB.
     let bytes = match target {
-        Some(target) if job.duration_sec > 0.0 => RULES.wav_data_bytes(target, job.duration_sec),
+        Some(target) if job.duration_sec > 0.0 => {
+            RULES.wav_data_bytes(target, job.duration_sec, job.wav_depth)
+        }
         _ => f64::INFINITY,
     };
     if bytes > RULES.audio.wav.rf64_threshold_bytes {
@@ -72,10 +85,11 @@ fn codec_args(job: &AudioJob) -> Vec<String> {
     }
 }
 
-/// Ambil trek audio pertama dari video.
+/// Ambil trek audio terpilih dari video.
 pub fn args(job: &AudioJob) -> Vec<String> {
     let mut args = input_prefix(&job.input_path);
-    args.extend(strings(&["-map", "0:a:0", "-vn"]));
+    args.extend(tracks::map_args(&job.tracks, job.tracks.len() > 1));
+    args.push("-vn".into());
     args.extend(codec_args(job));
     args.extend(output_suffix(&job.output_path));
     args

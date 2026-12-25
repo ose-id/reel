@@ -7,11 +7,14 @@ import type { ProbedFile } from '../bindings/ProbedFile'
 import type { StartQueueRequest as RawStartQueueRequest } from '../bindings/StartQueueRequest'
 import type { AudioBitrate } from './audio'
 
+export type { AudioTrackInfo } from '../bindings/AudioTrackInfo'
+export type { ExpandResult } from '../bindings/ExpandResult'
 export type { JobUpdate } from '../bindings/JobUpdate'
 export type { OutputKind } from '../bindings/OutputKind'
 export type { ProbeResult } from '../bindings/ProbeResult'
 export type { QueueSummary } from '../bindings/QueueSummary'
 export type { RejectedFile } from '../bindings/RejectedFile'
+export type { TrackMode } from '../bindings/TrackMode'
 export type { JobStatus, Message, ProbedFile }
 
 export interface SizeRange {
@@ -27,7 +30,15 @@ export interface QueueEntry extends ProbedFile {
   error?: Message
   /** Keterangan dari Rust, mis. mode salin yang terpaksa encode ulang. */
   note?: Message
+  /** Trek audio terpilih (0 = pertama); kosong = trek pertama saja. */
+  tracks: number[]
+  /** Potongan rekaman yang digabung menjadi baris ini, berurutan. */
+  chunks?: ProbedFile[]
+  /** Setelan yang dipakai saat selesai (lihat `settingsKey`). */
+  doneKey?: string
   outputPath?: string
+  /** Jumlah file hasil jika trek dipisah. */
+  outputCount?: number
   outputSize?: number
   /** Waktu (ms epoch) mulai & selesai diproses, untuk ETA dan kecepatan terukur. */
   startedAt?: number

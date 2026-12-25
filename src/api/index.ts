@@ -1,6 +1,7 @@
 // Satu-satunya tempat frontend berbicara dengan Rust dan plugin Tauri. Komponen dan
 // composable tidak boleh memanggil `invoke` langsung.
 import {
+  type ExpandResult,
   type JobUpdate,
   type ProbeResult,
   type QueueSummary,
@@ -8,6 +9,7 @@ import {
   VIDEO_EXTENSIONS,
 } from '@domain/types'
 import { Channel, invoke } from '@tauri-apps/api/core'
+import { listen } from '@tauri-apps/api/event'
 import { getCurrentWebview } from '@tauri-apps/api/webview'
 import { open } from '@tauri-apps/plugin-dialog'
 
@@ -23,6 +25,29 @@ export const api = {
 
   selectOutputDir(title: string): Promise<string | null> {
     return open({ directory: true, title })
+  },
+
+  /** Folder diganti daftar video di dalamnya. */
+  expandPaths(paths: string[]): Promise<ExpandResult> {
+    return invoke('expand_paths', { paths })
+  },
+
+  /** File dari "Open with" atau baris perintah yang belum diambil. */
+  takeOpenedPaths(): Promise<string[]> {
+    return invoke('take_opened_paths')
+  },
+
+  /** Kembalikan fungsi untuk berhenti mendengarkan. */
+  onPathsOpened(listener: () => void): Promise<() => void> {
+    return listen('paths-opened', listener)
+  },
+
+  openResult(path: string): Promise<void> {
+    return invoke('open_result', { path })
+  },
+
+  revealResult(path: string): Promise<void> {
+    return invoke('reveal_result', { path })
   },
 
   probeFiles(paths: string[]): Promise<ProbeResult> {

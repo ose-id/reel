@@ -24,11 +24,11 @@ fn initial_size(app: &AppHandle) -> (f64, f64) {
     (
         (area.width * 0.75)
             .round()
-            .clamp(960.0, 1440.0)
+            .clamp(960.0, 1600.0)
             .min(area.width),
         (area.height * 0.8)
             .round()
-            .clamp(640.0, 960.0)
+            .clamp(640.0, 1040.0)
             .min(area.height),
     )
 }
@@ -47,6 +47,8 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
         .inner_size(width, height)
         .min_inner_size(MIN_WIDTH, MIN_HEIGHT)
         .center()
+        // Ctrl + / - / 0, untuk layar 4K atau penglihatan yang butuh teks lebih besar.
+        .zoom_hotkeys_enabled(true)
         // Ditampilkan setelah halaman dimuat agar tidak berkedip putih.
         .visible(false)
         .on_navigation(is_app_url)

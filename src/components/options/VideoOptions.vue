@@ -1,19 +1,25 @@
 <script setup lang="ts">
 import {
-  VIDEO_FORMATS,
+  EDITING_PROFILES,
+  encodeSpec,
+  isEditingFormat,
   VIDEO_QUALITIES,
   VIDEO_RESOLUTIONS,
+  type VideoDepth,
   type VideoFormat,
   type VideoQuality,
   type VideoResolution,
 } from '@domain/video'
 import { computed } from 'vue'
 import { t } from '../../i18n'
+import CheckOption from '../ui/CheckOption.vue'
+import Disclosure from '../ui/Disclosure.vue'
 import OptionSection from '../ui/OptionSection.vue'
 import SegmentedControl from '../ui/SegmentedControl.vue'
+import FormatList from './FormatList.vue'
 import VideoGuide from './VideoGuide.vue'
 
-/** Opsi untuk hasil video MP4: codec (atau salin), kualitas, resolusi, dan penjelasan. */
+/** Opsi untuk hasil video: format, kualitas/profil, resolusi, dan penjelasan. */
 defineProps<{
   disabled: boolean
   /** Perkiraan ukuran file yang belum dikonversi; null = tidak ada. */
@@ -22,37 +28,54 @@ defineProps<{
 const format = defineModel<VideoFormat>('format', { required: true })
 const quality = defineModel<VideoQuality>('quality', { required: true })
 const resolution = defineModel<VideoResolution>('resolution', { required: true })
+const depth = defineModel<VideoDepth>('depth', { required: true })
+const doubleRate = defineModel<boolean>('doubleRate', { required: true })
+const useGpu = defineModel<boolean>('useGpu', { required: true })
 
-const formatOptions = computed(() =>
-  VIDEO_FORMATS.map((value) => ({ value, label: t.value.video.formats[value].short })),
-)
-const qualityOptions = computed(() =>
-  VIDEO_QUALITIES.map((value) => ({ value, label: t.value.video.qualities[value] })),
-)
+const editing = computed(() => isEditingFormat(format.value))
+// Mode salin tidak meng-encode, jadi kualitas, resolusi, dan lainnya tidak berlaku.
+const encodes = computed(() => format.value !== 'copy')
+const gpuCapable = computed(() => format.value === 'h264' || (format.value === 'h265' && depth.value === '8'))
+
+const qualityOptions = computed(() => {
+  const current = format.value
+  const labels = isEditingFormat(current) ? EDITING_PROFILES[current] : t.value.video.qualities
+  return VIDEO_QUALITIES.map((value) => ({ value, label: labels[value] }))
+})
 const resolutionOptions = computed(() =>
   VIDEO_RESOLUTIONS.map((value) => ({
     value,
     label: value === 'source' ? t.value.video.sourceResolution : `${value}p`,
   })),
 )
-
-// Mode salin tidak meng-encode, jadi kualitas & resolusi tidak berlaku.
-const encodes = computed(() => format.value !== 'copy')
+const DEPTH_OPTIONS: { value: VideoDepth; label: string }[] = [
+  { value: '8', label: '8-bit' },
+  { value: '10', label: '10-bit' },
+]
+const spec = computed(() => encodeSpec(format.value, quality.value, depth.value, useGpu.value && gpuCapable.value))
 </script>
 
 <template>
-  <OptionSection :title="t.video.formatTitle" unit="MP4">
-    <SegmentedControl v-model="format" :options="formatOptions" :disabled="disabled" :label="t.video.formatTitle" />
+  <OptionSection :title="t.video.formatTitle">
+    <FormatList v-model="format" :disabled="disabled" />
+    <p v-if="spec" class="mt-1.5 font-mono text-[11px] leading-relaxed text-zinc-500">{{ spec }}</p>
   </OptionSection>
 
   <template v-if="encodes">
-    <OptionSection :title="t.video.qualityTitle" :hint="t.video.qualityHint">
+    <OptionSection
+      :title="editing ? t.video.profileTitle : t.video.qualityTitle"
+      :hint="editing ? t.video.profileHint : t.video.qualityHint"
+    >
       <SegmentedControl
         v-model="quality"
         :options="qualityOptions"
         :disabled="disabled"
-        :label="t.video.qualityLabel"
+        :label="editing ? t.video.profileTitle : t.video.qualityLabel"
       />
+    </OptionSection>
+
+    <OptionSection v-if="format === 'h265'" :title="t.video.depthTitle" :hint="t.video.depthHint">
+      <SegmentedControl v-model="depth" :options="DEPTH_OPTIONS" :disabled="disabled" :label="t.video.depthTitle" />
     </OptionSection>
 
     <OptionSection :title="t.video.resolutionTitle" :hint="t.video.resolutionHint">
@@ -63,9 +86,25 @@ const encodes = computed(() => format.value !== 'copy')
         :label="t.video.resolutionLabel"
       />
     </OptionSection>
+
+    <div class="space-y-2 border-b border-zinc-200 p-4 dark:border-zinc-800">
+      <CheckOption
+        v-model="doubleRate"
+        :label="t.video.doubleRate"
+        :hint="t.video.doubleRateHint"
+        :disabled="disabled"
+      />
+      <CheckOption
+        v-if="gpuCapable"
+        v-model="useGpu"
+        :label="t.video.gpu"
+        :hint="t.video.gpuHint"
+        :disabled="disabled"
+      />
+    </div>
   </template>
 
-  <OptionSection :title="t.guide.about(t.video.formats[format].label)">
+  <Disclosure :title="t.guide.about(t.video.formats[format].label)" :more="t.guide.more">
     <VideoGuide :format="format" :queue-size="queueSize" />
-  </OptionSection>
+  </Disclosure>
 </template>

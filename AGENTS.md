@@ -4,7 +4,7 @@ Panduan untuk AI agent dan kontributor. Baca ini dulu, lalu buka hanya dokumen d
 
 ## Ringkasan
 
-Reel (OSE): aplikasi desktop Windows (**Tauri 2**: Rust + Vue 3 + TypeScript) dengan dua mode, **video → audio** (MP3/M4A/WAV/FLAC) dan **video → MP4** (H.264, H.265, atau salin tanpa encode ulang). Input video umum dan rekaman kamera (daftar di `shared/rules.json`). Tidak ada audio → video. FFmpeg 9.1 ditanam di dalam satu **exe portable**. UI berbahasa Inggris (default) dan Indonesia. Lisensi MIT + wajib kredit OSE (lihat `LICENSE`), pemilik OSE.
+Reel (OSE): aplikasi desktop Windows (**Tauri 2**: Rust + Vue 3 + TypeScript) dengan dua mode, **video → audio** (MP3/M4A/WAV/FLAC) dan **video → video**: MP4 (H.264, H.265, atau salin tanpa encode ulang) atau MOV untuk editing (ProRes, DNxHR). Input video umum dan rekaman kamera (daftar di `shared/rules.json`). Tidak ada audio → video. FFmpeg 9.1 ditanam di dalam satu **exe portable**. UI berbahasa Inggris (default) dan Indonesia. Lisensi MIT + wajib kredit OSE (lihat `LICENSE`), pemilik OSE.
 
 ## Baca sesuai kebutuhan
 
@@ -61,7 +61,7 @@ Alur data: Vue → `src/api` → command → `validate` → `queue` → `jobs` �
 - **Hasil tidak boleh korup**: file bernama normal selalu lengkap. Fitur konversi baru wajib punya integration test yang men-decode penuh hasilnya.
 - **Satu sumber**: tipe lintas batas di `model.rs` (TS dihasilkan), angka aturan di `shared/rules.json`.
 - **Frontend**: pemanggilan Rust hanya lewat `src/api/`; komponen `ui/` reusable; Tailwind > `<style scoped>` > `.css`; gaya tenang, bukan "AI slop". Detail: [conventions.md](.agents/conventions.md).
-- **Bahasa**: teks UI ada di kamus (`src/i18n/`, `landing/src/content/`) dengan Inggris sebagai default dan Indonesia; Rust mengirim kode `Message`, bukan kalimat (satu-satunya pengecualian: toast Windows di `notification.rs`). README berbahasa Inggris; komentar dan dokumen agent berbahasa Indonesia; nama variabel dan fungsi bahasa Inggris. Komentar menjelaskan _kenapa_.
+- **Bahasa**: teks UI ada di kamus (`src/i18n/`, `landing/src/content/`) dengan Inggris sebagai default dan Indonesia; Rust mengirim kode `Message`, bukan kalimat (satu-satunya pengecualian: toast Windows dan dialog tutup di `notification.rs`). README berbahasa Inggris; komentar dan dokumen agent berbahasa Indonesia; nama variabel dan fungsi bahasa Inggris. Komentar menjelaskan _kenapa_.
 - **Kepemilikan**: pemilik, penulis, dan hak cipta adalah **OSE**, bukan nama perorangan.
 - **Versi**: rujuk dokumentasi resmi terbaru, bukan ingatan. TypeScript tetap 6.x, Tauri tetap 2.x (lihat [dependencies.md](.agents/dependencies.md)).
 - **Rilis**: setiap rilis GitHub **wajib melampirkan exe portable** beserta SHA-256 dan pemberitahuan lisensi FFmpeg. Langkah: [release.md](.agents/release.md).

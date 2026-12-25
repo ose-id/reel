@@ -2,6 +2,17 @@
 
 Cakupan yang sudah ada, keterbatasan yang diketahui, dan ide lanjutan. Perbarui setiap rilis.
 
+## Belum dirilis (sesudah 1.0.0)
+
+Issue [#5](https://github.com/ose-id/reel/issues/5)–[#9](https://github.com/ose-id/reel/issues/9):
+
+- Trek audio ganda (pilih, gabung, pisah), WAV 24-bit.
+- ProRes dan DNxHR (MOV), H.265 10-bit, 50p/60p, encode GPU, timecode dan tanggal rekam ikut terbawa.
+- Potongan AVCHD digabung otomatis; seret folder; "Open with"; laporan CSV.
+- Konversi ulang setelah ganti setelan, konfirmasi tutup, putar/tampilkan hasil, opsi diingat, progress taskbar, peringatan sebelum mulai.
+
+Belum: tanda tangan exe (butuh sertifikat atas nama OSE). Encode AMF belum teruji (tidak ada GPU AMD).
+
 ## Versi: 1.0.0 (Tauri)
 
 Migrasi dari Electron ke Tauri 2 (lihat [issue #1](https://github.com/ose-id/reel/issues/1)). v1.0.0 adalah rilis resmi pertama; v0.1.0 adalah rilis Electron.
@@ -17,12 +28,12 @@ Migrasi dari Electron ke Tauri 2 (lihat [issue #1](https://github.com/ose-id/ree
 - File hasil tidak pernah menimpa file lain, diverifikasi, dan tidak pernah setengah jadi; ffmpeg ikut mati jika aplikasi mati.
 - Satu `.exe` portable dengan FFmpeg 9.1 di dalamnya.
 - UI dua bahasa: Inggris (default) dan Indonesia.
-- Landing page di `landing/` (belum di-deploy); tombol unduh mengikuti rilis GitHub terbaru.
+- Landing page di `landing/` (<https://reel.ose.web.id/>); tombol unduh mengikuti rilis GitHub terbaru.
 
 ### Keterbatasan
 
-- Hanya trek video dan audio **pertama**.
-- Potongan AVCHD (`00000.MTS`, …) dikonversi per file, belum digabung.
+- Hanya trek video **pertama**; subtitle tidak ikut.
+- Timecode hanya diteruskan untuk frame rate standar.
 - Konversi satu per satu.
 - Perkiraan ukuran encode hanya kisaran kasar; perkiraan waktu sebelum mulai konservatif (diukur dengan FFmpeg 6.1.1).
 - Jika aplikasi crash, file `.part` bisa tertinggal di folder output.
@@ -32,8 +43,8 @@ Migrasi dari Electron ke Tauri 2 (lihat [issue #1](https://github.com/ose-id/ree
 
 ### Ide lanjutan
 
-- Gabung otomatis potongan AVCHD berurutan.
-- Pilih trek audio atau subtitle.
+- Pilih trek subtitle.
+- Versi web ([issue #3](https://github.com/ose-id/reel/issues/3)).
 - Konversi paralel untuk file kecil.
 - Code signing dan auto-update.
 - Pindah ke TypeScript 7 dan Tauri 3 setelah stabil (lihat [dependencies.md](dependencies.md)).

@@ -1,5 +1,6 @@
 import { AUDIO_FORMAT_INFO } from '@domain/audio'
 import type { ConvertOptions } from '@domain/types'
+import { EDITING_PROFILES, isEditingFormat } from '@domain/video'
 import { computed, type Ref } from 'vue'
 import { t } from '../i18n'
 import { formatEta } from '../utils/format'
@@ -21,13 +22,21 @@ export function useStatusText(sources: StatusSources) {
   const outputSummary = computed(() => {
     const { summary, video } = t.value
     if (options.kind === 'video') {
-      const { label } = video.formats[options.videoFormat]
-      if (options.videoFormat === 'copy') return summary.copy(label)
-      const quality = video.qualities[options.videoQuality].toLowerCase()
-      const resolution = options.videoResolution === 'source' ? '' : `, ${options.videoResolution}p`
-      return `${label}, ${quality}${resolution}`
+      const { videoFormat, videoQuality, videoResolution, videoDepth, doubleRate } = options
+      const { label } = video.formats[videoFormat]
+      if (videoFormat === 'copy') return summary.copy(label)
+      return [
+        label,
+        isEditingFormat(videoFormat) ? EDITING_PROFILES[videoFormat][videoQuality] : video.qualities[videoQuality],
+        videoFormat === 'h265' && videoDepth === '10' ? '10-bit' : '',
+        videoResolution === 'source' ? '' : `${videoResolution}p`,
+        doubleRate ? '50p/60p' : '',
+      ]
+        .filter(Boolean)
+        .join(' · ')
     }
     const info = AUDIO_FORMAT_INFO[options.format]
+    if (options.format === 'wav') return summary.lossless(`${info.label} ${options.wavDepth}-bit`)
     return info.lossless ? summary.lossless(info.label) : `${info.label} ${options.bitrate} kbps`
   })
 
