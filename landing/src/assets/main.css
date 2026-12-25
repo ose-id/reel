@@ -165,18 +165,19 @@
    `::-webkit-scrollbar` (Firefox), karena di Chrome properti standar membatalkan gaya pseudo. */
 @supports selector(::-webkit-scrollbar) {
   html::-webkit-scrollbar {
-    width: 18px;
+    width: 26px;
     background: white;
   }
 
   html::-webkit-scrollbar-thumb {
-    border: 3px solid transparent;
+    border: 4px solid transparent;
     border-radius: 999px;
+    min-height: 72px;
     background: color-mix(in srgb, var(--color-sky-brand) 45%, transparent) padding-box;
   }
 
   html::-webkit-scrollbar-thumb:hover {
-    border-width: 2px;
+    border-width: 3px;
     background-color: var(--color-sky-brand);
   }
 }
