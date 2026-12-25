@@ -2,7 +2,7 @@
 
 Cakupan yang sudah ada, keterbatasan yang diketahui, dan ide lanjutan. Perbarui setiap rilis.
 
-## Belum dirilis (sesudah 1.0.0)
+## Versi: 1.1.0
 
 Issue [#5](https://github.com/ose-id/reel/issues/5)–[#9](https://github.com/ose-id/reel/issues/9):
 
@@ -13,7 +13,7 @@ Issue [#5](https://github.com/ose-id/reel/issues/5)–[#9](https://github.com/os
 
 Belum: tanda tangan exe (butuh sertifikat atas nama OSE). Encode AMF belum teruji (tidak ada GPU AMD).
 
-## Versi: 1.0.0 (Tauri)
+## Versi 1.0.0 (Tauri)
 
 Migrasi dari Electron ke Tauri 2 (lihat [issue #1](https://github.com/ose-id/reel/issues/1)). v1.0.0 adalah rilis resmi pertama; v0.1.0 adalah rilis Electron.
 
