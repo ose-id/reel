@@ -2,6 +2,15 @@
 
 Cakupan yang sudah ada, keterbatasan yang diketahui, dan ide lanjutan. Perbarui setiap rilis.
 
+## Belum dirilis
+
+Issue [#11](https://github.com/ose-id/reel/issues/11):
+
+- Output DXV (MOV) dengan ukuran layar bebas: Pas, Penuh, atau Tarik.
+- Normalisasi volume -14 atau -23 LUFS untuk hasil audio dan video.
+
+Belum: DXV belum diuji di Resolume Arena/Avenue asli.
+
 ## Versi: 1.1.0
 
 Issue [#5](https://github.com/ose-id/reel/issues/5)–[#9](https://github.com/ose-id/reel/issues/9):
@@ -35,6 +44,7 @@ Migrasi dari Electron ke Tauri 2 (lihat [issue #1](https://github.com/ose-id/ree
 - Hanya trek video **pertama**; subtitle tidak ikut.
 - Timecode hanya diteruskan untuk frame rate standar.
 - Konversi satu per satu.
+- DXV hanya DXT1 tanpa alpha (batas encoder FFmpeg).
 - Perkiraan ukuran encode hanya kisaran kasar; perkiraan waktu sebelum mulai konservatif (diukur dengan FFmpeg 6.1.1).
 - Jika aplikasi crash, file `.part` bisa tertinggal di folder output.
 - Butuh WebView2; exe portable tidak memasangkannya.

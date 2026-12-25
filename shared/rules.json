@@ -43,6 +43,11 @@
       "h264": ["yuv420p", "yuvj420p"],
       "hevc": ["yuv420p", "yuvj420p", "yuv420p10le"]
     },
-    "copySafeContainers": [".mp4", ".mov", ".m4v", ".mkv", ".webm", ".mts", ".m2ts", ".ts", ".3gp"]
+    "copySafeContainers": [".mp4", ".mov", ".m4v", ".mkv", ".webm", ".mts", ".m2ts", ".ts", ".3gp"],
+    "screen": { "min": 64, "max": 8192 }
+  },
+  "loudness": {
+    "online": { "integrated": -14, "truePeak": -1, "range": 11 },
+    "broadcast": { "integrated": -23, "truePeak": -1, "range": 11 }
   }
 }

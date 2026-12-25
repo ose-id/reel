@@ -14,16 +14,17 @@ Sebelum menyatakan tugas selesai, ketiganya harus lolos.
 
 ## Isi tes
 
-| Path                                | Isi                                                                                  |
-| ----------------------------------- | ------------------------------------------------------------------------------------ |
-| `tests/domain.test.ts`              | Perkiraan ukuran/waktu, format tampilan, paritas aturan dengan Rust.                 |
-| `tests/pro.test.ts`                 | Gabungan potongan, opsi tersimpan, peringatan, spesifikasi hasil.                    |
-| `src-tauri/src/**` (`#[cfg(test)]`) | Parser progress dan ffprobe, pesan error, nama unik, commit `.part`, validasi input. |
-| `src-tauri/tests/parity.rs`         | Argumen ffmpeg identik dengan fixture; aturan sama dengan UI.                        |
-| `src-tauri/tests/audio.rs`          | Setiap format, WAV standar 44 byte, tidak menimpa, 30 file, file rusak, batal.       |
-| `src-tauri/tests/video.rs`          | Rekaman tiruan kamera (lihat di bawah).                                              |
-| `src-tauri/tests/pro.rs`            | Trek ganda, WAV 24-bit, ProRes/DNxHR, 10-bit, 50p, GPU, potongan, timecode, laporan. |
-| `src-tauri/tests/common/`           | Pemeriksaan bersama.                                                                 |
+| Path                                | Isi                                                                                          |
+| ----------------------------------- | -------------------------------------------------------------------------------------------- |
+| `tests/domain.test.ts`              | Perkiraan ukuran/waktu, format tampilan, paritas aturan dengan Rust.                         |
+| `tests/pro.test.ts`                 | Gabungan potongan, opsi tersimpan, peringatan, spesifikasi hasil.                            |
+| `src-tauri/src/**` (`#[cfg(test)]`) | Parser progress dan ffprobe, pesan error, nama unik, commit `.part`, validasi input.         |
+| `src-tauri/tests/parity.rs`         | Argumen ffmpeg identik dengan fixture; aturan sama dengan UI.                                |
+| `src-tauri/tests/audio.rs`          | Setiap format, WAV standar 44 byte, tidak menimpa, 30 file, file rusak, batal.               |
+| `src-tauri/tests/video.rs`          | Rekaman tiruan kamera (lihat di bawah).                                                      |
+| `src-tauri/tests/pro.rs`            | Trek ganda, WAV 24-bit, ProRes/DNxHR, 10-bit, 50p, GPU, potongan, timecode, laporan.         |
+| `src-tauri/tests/event.rs`          | DXV di berbagai ukuran layar (warna diperiksa), volume diukur ulang dengan `ebur128`, batal. |
+| `src-tauri/tests/common/`           | Pemeriksaan bersama.                                                                         |
 
 Sampel dibuat saat test berjalan di `src-tauri/target/tmp/`, dalam folder berspasi dan non-ASCII.
 

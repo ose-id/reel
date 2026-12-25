@@ -10,6 +10,7 @@ Aplikasi memproses file lokal dan menjalankan binary eksternal, jadi batas webvi
 - **CSP ketat** di `tauri.conf.json`. Jangan memuat konten dari internet.
 - Semua argumen command divalidasi (`validate.rs`); enum opsi ditolak saat deserialisasi jika tidak dikenal.
 - Info file di-probe ulang di Rust; data dari webview tidak dipercaya.
+- Angka bebas dari webview dibatasi: ukuran layar DXV harus di dalam `video.screen` (`validate.rs`). Target volume bukan angka bebas, hanya enum.
 - Jangan pernah menimpa file pengguna (lihat [ffmpeg.md](ffmpeg.md)).
 - `unwrap`/`expect` hanya untuk kondisi yang mustahil gagal (mis. `rules.json` tertanam); selebihnya `Result<_, AppError>`.
 

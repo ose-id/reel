@@ -26,6 +26,8 @@
 - **Video → audio:** MP3, M4A, WAV (16 or 24-bit), FLAC.
 - **Video → MP4:** H.264, H.265 (8 or 10-bit), or copy without re-encoding; optionally on the GPU.
 - **Video → editing files:** ProRes or DNxHR in MOV, with 24-bit PCM audio.
+- **Video → event screens:** DXV (the Resolume codec) in MOV at any screen size, such as an LED wall: fit, fill, or stretch.
+- **Volume:** optionally normalize to -14 LUFS (online) or -23 LUFS (EBU R128, broadcast).
 - **Audio tracks:** pick any of them, mix them to stereo, or keep them separate.
 - **Camera files:** MTS/M2TS, MOD/TOD, DV, MXF, MPG/VOB, iPhone MOV, and common formats (MP4, MKV, AVI, WEBM, 3GP, WMV, FLV).
 - **Batch queue:** drop files or whole camera cards, or use "Open with". Split AVCHD recordings are joined back
@@ -59,6 +61,9 @@ It needs [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) (s
 | Copy   | Moves into MP4 without encoding: fast, identical | MTS/MOV camera files to open on a phone or editor     |
 | ProRes | Proxy, 422, or 422 HQ in MOV; very large files   | Editing in Premiere, Final Cut, Resolve               |
 | DNxHR  | LB, SQ, or HQX in MOV; very large files          | Editing in Avid, Resolve                              |
+| DXV    | DXT1 in MOV, no transparency; large files        | LED screens and projection from VJ software           |
+
+DXV output has not been tested inside Resolume yet, so try one file before a show.
 
 Camera recordings are fixed up when encoding: interlaced footage (1080i, DV) is deinterlaced, iPhone HDR is converted to standard color, sideways video is rotated, and anamorphic pixels (DV/DVD) are squared. Copy re-encodes to H.264 when a stream cannot be copied safely (MPEG-2, DV, WMV, AVI).
 

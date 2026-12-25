@@ -3,6 +3,7 @@
 pub mod audio;
 pub(crate) mod convert;
 pub(crate) mod gpu;
+pub(crate) mod loudness;
 pub(crate) mod probe;
 pub(crate) mod process;
 pub(crate) mod progress;

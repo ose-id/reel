@@ -13,7 +13,12 @@ const groups = computed(() => {
     title,
     items: values.map((value) => ({ value, ...formats[value] })),
   })
-  return [group(names.share, ['h264', 'h265']), group(names.edit, ['prores', 'dnxhr']), group(names.asIs, ['copy'])]
+  return [
+    group(names.share, ['h264', 'h265']),
+    group(names.edit, ['prores', 'dnxhr']),
+    group(names.screen, ['dxv']),
+    group(names.asIs, ['copy']),
+  ]
 })
 </script>
 

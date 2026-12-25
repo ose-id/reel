@@ -1,10 +1,20 @@
 import rules from '@shared/rules.json'
 import type { AudioFormat } from '../bindings/AudioFormat'
 import type { AudioStreamInfo } from '../bindings/AudioStreamInfo'
+import type { Loudness } from '../bindings/Loudness'
 import type { WavDepth } from '../bindings/WavDepth'
 import type { SizeRange } from './types'
 
-export type { AudioFormat, WavDepth }
+export type { AudioFormat, Loudness, WavDepth }
+
+export const LOUDNESS_CHOICES = ['off', 'online', 'broadcast'] as const satisfies readonly Loudness[]
+
+/** Label target, mis. "-14 LUFS"; angkanya dipakai bersama Rust (shared/rules.json). */
+export const loudnessLabel = (loudness: Exclude<Loudness, 'off'>): string =>
+  `${rules.loudness[loudness].integrated} LUFS`
+
+/** Kecepatan satu tahap loudnorm (x durasi audio), diukur ±32x lalu dibulatkan ke bawah. */
+export const LOUDNESS_SPEED = 25
 
 export const AUDIO_FORMATS = ['mp3', 'm4a', 'wav', 'flac'] as const satisfies readonly AudioFormat[]
 

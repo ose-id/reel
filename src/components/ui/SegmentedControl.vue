@@ -18,7 +18,7 @@ const model = defineModel<T>({ required: true })
       type="button"
       :aria-pressed="model === option.value"
       :disabled="disabled"
-      class="flex-1 px-3 py-1 whitespace-nowrap tabular-nums not-first:border-l not-first:border-zinc-300 disabled:cursor-not-allowed dark:not-first:border-zinc-700"
+      class="flex-1 px-2 py-1 whitespace-nowrap tabular-nums not-first:border-l not-first:border-zinc-300 disabled:cursor-not-allowed dark:not-first:border-zinc-700"
       :class="
         model === option.value
           ? 'bg-zinc-900 font-medium text-white dark:bg-zinc-100 dark:text-zinc-900'

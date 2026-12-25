@@ -4,7 +4,7 @@ use std::collections::HashSet;
 use std::path::PathBuf;
 
 use crate::error::Result;
-use crate::model::{Message, PathField, QueueItem, StartQueueRequest};
+use crate::model::{Message, PathField, QueueItem, ScreenFit, StartQueueRequest};
 use crate::paths::extension_of;
 use crate::rules::RULES;
 
@@ -91,6 +91,13 @@ pub fn start_request(request: &StartQueueRequest) -> Result<()> {
     if !RULES.audio.bitrates.contains(&request.options.bitrate) {
         return Err(Message::InvalidBitrate.into());
     }
+    let options = &request.options;
+    let screen = RULES.video.screen.min..=RULES.video.screen.max;
+    if options.screen_fit != ScreenFit::Source
+        && !(screen.contains(&options.screen_width) && screen.contains(&options.screen_height))
+    {
+        return Err(Message::InvalidScreenSize.into());
+    }
     if let Some(dir) = &request.options.output_dir {
         output_directory(dir)?;
     }
@@ -130,6 +137,10 @@ mod tests {
                 track_mode: Default::default(),
                 video_depth: Default::default(),
                 double_rate: false,
+                screen_fit: Default::default(),
+                screen_width: 0,
+                screen_height: 0,
+                loudness: Default::default(),
                 use_gpu: false,
                 save_report: false,
                 output_dir: output_dir.map(Into::into),
@@ -169,6 +180,13 @@ mod tests {
             message(start_request(&request(&one, 192, Some(r"Z:\tidak\ada")))),
             Message::OutputDirNotFound
         );
+
+        // Ukuran layar hanya diperiksa jika dipakai.
+        let mut screen = request(&one, 192, None);
+        screen.options.screen_fit = ScreenFit::Fit;
+        assert_eq!(message(start_request(&screen)), Message::InvalidScreenSize);
+        (screen.options.screen_width, screen.options.screen_height) = (1536, 384);
+        assert!(start_request(&screen).is_ok());
     }
 
     #[test]

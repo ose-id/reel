@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { AudioBitrate, AudioFormat, WavDepth } from '@domain/audio'
+import type { AudioBitrate, AudioFormat, Loudness, WavDepth } from '@domain/audio'
 import type { OutputKind, TrackMode } from '@domain/types'
-import type { VideoDepth, VideoFormat, VideoQuality, VideoResolution } from '@domain/video'
+import type { ScreenFit, VideoDepth, VideoFormat, VideoQuality, VideoResolution } from '@domain/video'
 import { computed } from 'vue'
 import { t } from '../../i18n'
 import OptionSection from '../ui/OptionSection.vue'
@@ -27,6 +27,10 @@ const videoResolution = defineModel<VideoResolution>('videoResolution', { requir
 const videoDepth = defineModel<VideoDepth>('videoDepth', { required: true })
 const doubleRate = defineModel<boolean>('doubleRate', { required: true })
 const useGpu = defineModel<boolean>('useGpu', { required: true })
+const screenFit = defineModel<ScreenFit>('screenFit', { required: true })
+const screenWidth = defineModel<number>('screenWidth', { required: true })
+const screenHeight = defineModel<number>('screenHeight', { required: true })
+const loudness = defineModel<Loudness>('loudness', { required: true })
 
 const kindOptions = computed((): { value: OutputKind; label: string }[] => [
   { value: 'audio', label: t.value.kind.audio },
@@ -60,6 +64,7 @@ const trackHint = computed(() => {
       v-model:format="format"
       v-model:bitrate="bitrate"
       v-model:wav-depth="wavDepth"
+      v-model:loudness="loudness"
       :disabled="disabled"
       :queue-size="queueSize"
     />
@@ -71,6 +76,10 @@ const trackHint = computed(() => {
       v-model:depth="videoDepth"
       v-model:double-rate="doubleRate"
       v-model:use-gpu="useGpu"
+      v-model:screen-fit="screenFit"
+      v-model:screen-width="screenWidth"
+      v-model:screen-height="screenHeight"
+      v-model:loudness="loudness"
       :disabled="disabled"
       :queue-size="queueSize"
     />

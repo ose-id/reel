@@ -62,7 +62,12 @@ export const id: Dictionary = {
   },
   video: {
     formatTitle: 'Format video',
-    groups: { share: 'Untuk dibagikan · MP4', edit: 'Untuk diedit · MOV', asIs: 'Apa adanya · MP4' },
+    groups: {
+      share: 'Untuk dibagikan · MP4',
+      edit: 'Untuk diedit · MOV',
+      screen: 'Untuk layar acara · MOV',
+      asIs: 'Apa adanya · MP4',
+    },
     profileTitle: 'Profil',
     profileHint: 'Profil lebih tinggi menyimpan lebih banyak detail dan file lebih besar.',
     depthTitle: 'Kedalaman bit',
@@ -100,6 +105,14 @@ export const id: Dictionary = {
         how: 'Encode ulang ke Avid DNxHR (4:2:2) dalam file MOV dengan audio PCM 24-bit. HQX menjaga 10-bit; LB dan SQ 8-bit. File sangat besar.',
         bestFor: 'Editing di Windows dan Avid.',
       },
+      dxv: {
+        label: 'DXV',
+        short: 'DXV',
+        meaning: 'Codec Resolume',
+        how: 'Di-encode ulang ke DXV (DXT1, jenis "Normal Quality, No Alpha") dalam file MOV dengan audio PCM 16-bit. Transparansi tidak ikut. File-nya besar.',
+        bestFor:
+          'Layar LED dan proyektor dari software VJ seperti Resolume. Belum diuji di dalam Resolume, jadi coba satu file dulu sebelum acara.',
+      },
       copy: {
         label: 'MP4 salin',
         short: 'Salin',
@@ -120,6 +133,27 @@ export const id: Dictionary = {
     how: 'Cara kerja',
     roughEstimate:
       'Ukuran hasil encode hanya perkiraan kasar, tergantung gerakan dan noise di video. Video yang sudah kecil (mis. dari WhatsApp) bisa jadi lebih besar.',
+  },
+  screen: {
+    title: 'Ukuran layar',
+    width: 'Lebar (px)',
+    height: 'Tinggi (px)',
+    fits: { source: 'Asli', fit: 'Pas', fill: 'Penuh', stretch: 'Tarik' },
+    hints: {
+      source: 'Ukuran mengikuti video asli.',
+      fit: 'Seluruh gambar terlihat, dengan garis hitam jika bentuknya berbeda.',
+      fill: 'Memenuhi layar dan memotong bagian yang lewat.',
+      stretch: 'Memenuhi layar dengan mengubah bentuk gambar.',
+    },
+  },
+  loudness: {
+    title: 'Volume',
+    off: 'Asli',
+    hints: {
+      off: 'Volume seperti rekaman aslinya.',
+      online: 'Untuk diunggah: YouTube, media sosial.',
+      broadcast: 'Untuk TV dan radio (EBU R128).',
+    },
   },
   table: {
     file: 'File',
@@ -155,8 +189,9 @@ export const id: Dictionary = {
     bitDepth: (from, to) => `${from}-bit menjadi ${to}-bit`,
     chroma: (from, to) => `Detail warna ${from} menjadi ${to}`,
     tracks: (count) => `${count} trek audio lain tidak ikut`,
+    alpha: () => 'Transparansi tidak ikut',
     audioAac: () => 'Audio menjadi AAC',
-    wav16: () => 'Audio di atas 16-bit disimpan sebagai 16-bit',
+    pcm16: () => 'Audio di atas 16-bit disimpan sebagai 16-bit',
   },
   status: { waiting: 'Menunggu', processing: 'Proses', done: 'Selesai', failed: 'Gagal', cancelled: 'Dibatalkan' },
   actions: {
@@ -230,6 +265,8 @@ export const id: Dictionary = {
     invalidItem: () => 'Item antrian tidak valid.',
     duplicateItem: () => 'ID item antrian duplikat.',
     invalidBitrate: () => 'Bitrate tidak valid.',
+    invalidScreenSize: () => 'Ukuran layar tidak valid.',
+    loudnessSkipped: () => 'Audio senyap atau terlalu pendek untuk diukur, jadi volumenya tidak diubah.',
     trackNotFound: () => 'Trek audio yang dipilih tidak ada di file ini.',
     gpuFallback: () => 'Encode GPU tidak bisa dipakai, jadi memakai CPU.',
     queueBusy: () => 'Antrian sedang berjalan.',

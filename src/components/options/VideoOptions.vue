@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import type { Loudness } from '@domain/audio'
 import {
   EDITING_PROFILES,
   encodeSpec,
   isEditingFormat,
+  type ScreenFit,
   VIDEO_QUALITIES,
   VIDEO_RESOLUTIONS,
   type VideoDepth,
@@ -17,9 +19,11 @@ import Disclosure from '../ui/Disclosure.vue'
 import OptionSection from '../ui/OptionSection.vue'
 import SegmentedControl from '../ui/SegmentedControl.vue'
 import FormatList from './FormatList.vue'
+import LoudnessOption from './LoudnessOption.vue'
+import ScreenOption from './ScreenOption.vue'
 import VideoGuide from './VideoGuide.vue'
 
-/** Opsi untuk hasil video: format, kualitas/profil, resolusi, dan penjelasan. */
+/** Opsi untuk hasil video: format, kualitas/profil, resolusi atau ukuran layar, volume, dan penjelasan. */
 defineProps<{
   disabled: boolean
   /** Perkiraan ukuran file yang belum dikonversi; null = tidak ada. */
@@ -31,10 +35,16 @@ const resolution = defineModel<VideoResolution>('resolution', { required: true }
 const depth = defineModel<VideoDepth>('depth', { required: true })
 const doubleRate = defineModel<boolean>('doubleRate', { required: true })
 const useGpu = defineModel<boolean>('useGpu', { required: true })
+const screenFit = defineModel<ScreenFit>('screenFit', { required: true })
+const screenWidth = defineModel<number>('screenWidth', { required: true })
+const screenHeight = defineModel<number>('screenHeight', { required: true })
+const loudness = defineModel<Loudness>('loudness', { required: true })
 
 const editing = computed(() => isEditingFormat(format.value))
 // Mode salin tidak meng-encode, jadi kualitas, resolusi, dan lainnya tidak berlaku.
 const encodes = computed(() => format.value !== 'copy')
+// DXV hanya punya satu kualitas, dan ukurannya diatur lewat ukuran layar.
+const dxv = computed(() => format.value === 'dxv')
 const gpuCapable = computed(() => format.value === 'h264' || (format.value === 'h265' && depth.value === '8'))
 
 const qualityOptions = computed(() => {
@@ -62,7 +72,16 @@ const spec = computed(() => encodeSpec(format.value, quality.value, depth.value,
   </OptionSection>
 
   <template v-if="encodes">
+    <ScreenOption
+      v-if="dxv"
+      v-model:fit="screenFit"
+      v-model:width="screenWidth"
+      v-model:height="screenHeight"
+      :disabled="disabled"
+    />
+
     <OptionSection
+      v-if="!dxv"
       :title="editing ? t.video.profileTitle : t.video.qualityTitle"
       :hint="editing ? t.video.profileHint : t.video.qualityHint"
     >
@@ -78,7 +97,7 @@ const spec = computed(() => encodeSpec(format.value, quality.value, depth.value,
       <SegmentedControl v-model="depth" :options="DEPTH_OPTIONS" :disabled="disabled" :label="t.video.depthTitle" />
     </OptionSection>
 
-    <OptionSection :title="t.video.resolutionTitle" :hint="t.video.resolutionHint">
+    <OptionSection v-if="!dxv" :title="t.video.resolutionTitle" :hint="t.video.resolutionHint">
       <SegmentedControl
         v-model="resolution"
         :options="resolutionOptions"
@@ -102,6 +121,8 @@ const spec = computed(() => encodeSpec(format.value, quality.value, depth.value,
         :disabled="disabled"
       />
     </div>
+
+    <LoudnessOption v-model="loudness" :disabled="disabled" />
   </template>
 
   <Disclosure :title="t.guide.about(t.video.formats[format].label)" :more="t.guide.more">
