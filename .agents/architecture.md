@@ -18,32 +18,32 @@ FFmpeg 9.1 (ffmpeg.exe, ffprobe.exe; argumen array, tanpa shell)
 
 ## Kepemilikan file
 
-| Path                                                | Isi                                                                                                                         |
-| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `src/api/`                                          | Jembatan ke Rust. Komponen/composable tidak memanggil `invoke` langsung.                                                    |
-| `src/bindings/`                                     | Tipe TS **dihasilkan** dari `model.rs` oleh `cargo test`. Jangan diedit.                                                    |
-| `src/domain/`                                       | Aturan, perkiraan, peringatan, gabungan potongan, opsi tersimpan (murni, dites dengan `bun test`).                          |
-| `src/i18n/`                                         | Kamus Inggris dan Indonesia, termasuk teks tiap `Message`.                                                                  |
-| `shared/locale.ts`                                  | Bahasa aktif, dipakai aplikasi dan landing.                                                                                 |
-| `src/composables/`, `src/components/`, `src/utils/` | State, tampilan (`components/options/`, `queue/`, `ui/`), format teks.                                                      |
-| `shared/rules.json`                                 | Angka aturan yang dipakai UI **dan** Rust.                                                                                  |
-| `shared/rules.cases.json`                           | Kasus uji aturan yang dijalankan di kedua sisi.                                                                             |
-| `src-tauri/src/lib.rs`                              | Merakit plugin, state, command, dan penutupan aplikasi.                                                                     |
-| `src-tauri/src/model.rs`                            | Tipe lintas batas (serde + ts-rs).                                                                                          |
-| `src-tauri/src/error.rs`                            | `AppError`; dikirim ke UI sebagai `Message` (kode + parameter).                                                             |
-| `src-tauri/src/validate.rs`                         | Pemeriksaan semua data dari webview.                                                                                        |
-| `src-tauri/src/queue.rs`                            | `probe_files` dan `QueueRunner` (satu file sekaligus, batal, progress).                                                     |
-| `src-tauri/src/jobs.rs`                             | Konversi satu item: audio/video, trek audio, fallback salin → encode dan GPU → CPU.                                         |
-| `src-tauri/src/folders.rs`                          | Membuka folder dan argumen baris perintah menjadi daftar video.                                                             |
-| `src-tauri/src/report.rs`                           | Laporan CSV satu antrian.                                                                                                   |
-| `src-tauri/src/paths.rs`                            | Nama output unik.                                                                                                           |
-| `src-tauri/src/child_guard.rs`                      | Job Object Windows: FFmpeg ikut mati bersama aplikasi.                                                                      |
-| `src-tauri/src/notification.rs`                     | Teks toast Windows dan dialog tutup (satu-satunya kalimat dari Rust).                                                       |
-| `src-tauri/src/media/`                              | FFmpeg: `process`, `probe`, `progress`, `audio`, `video`, `tracks`, `gpu`, `convert`, `tools`. Tidak bergantung pada Tauri. |
-| `src-tauri/src/window.rs`                           | Jendela utama dan ukuran awal.                                                                                              |
-| `src-tauri/capabilities/`                           | Izin webview.                                                                                                               |
-| `landing/`                                          | Halaman unduh statis. Dari aplikasi memakai `shared/`, rumus ukuran `src/domain/`, logo, dan screenshot.                    |
-| `scripts/`                                          | `prepare-ffmpeg.mjs` (FFmpeg), `collect-release.mjs` (exe rilis).                                                           |
+| Path                                                | Isi                                                                                                                     |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `src/api/`                                          | Jembatan ke Rust. Komponen/composable tidak memanggil `invoke` langsung.                                                |
+| `src/bindings/`                                     | Tipe TS **dihasilkan** dari `model.rs` oleh `cargo test`. Jangan diedit.                                                |
+| `src/domain/`                                       | Aturan, perkiraan, peringatan, gabungan potongan, opsi tersimpan (murni, dites dengan `bun test`).                      |
+| `src/i18n/`                                         | Kamus Inggris dan Indonesia, termasuk teks tiap `Message`.                                                              |
+| `shared/locale.ts`                                  | Bahasa aktif, dipakai aplikasi dan landing.                                                                             |
+| `src/composables/`, `src/components/`, `src/utils/` | State, tampilan (`components/options/`, `queue/`, `ui/`), format teks.                                                  |
+| `shared/rules.json`                                 | Angka aturan yang dipakai UI **dan** Rust.                                                                              |
+| `shared/rules.cases.json`                           | Kasus uji aturan yang dijalankan di kedua sisi.                                                                         |
+| `src-tauri/src/lib.rs`                              | Merakit plugin, state, command, dan penutupan aplikasi.                                                                 |
+| `src-tauri/src/model.rs`                            | Tipe lintas batas (serde + ts-rs).                                                                                      |
+| `src-tauri/src/error.rs`                            | `AppError`; dikirim ke UI sebagai `Message` (kode + parameter).                                                         |
+| `src-tauri/src/validate.rs`                         | Pemeriksaan semua data dari webview.                                                                                    |
+| `src-tauri/src/queue.rs`                            | `probe_files` dan `QueueRunner` (satu file sekaligus, batal, progress).                                                 |
+| `src-tauri/src/jobs.rs`                             | Konversi satu item: audio/video, trek audio, normalisasi volume, fallback salin → encode dan GPU → CPU.                 |
+| `src-tauri/src/folders.rs`                          | Membuka folder dan argumen baris perintah menjadi daftar video.                                                         |
+| `src-tauri/src/report.rs`                           | Laporan CSV satu antrian.                                                                                               |
+| `src-tauri/src/paths.rs`                            | Nama output unik.                                                                                                       |
+| `src-tauri/src/child_guard.rs`                      | Job Object Windows: FFmpeg ikut mati bersama aplikasi.                                                                  |
+| `src-tauri/src/notification.rs`                     | Teks toast Windows dan dialog tutup (satu-satunya kalimat dari Rust).                                                   |
+| `src-tauri/src/media/`                              | FFmpeg: `process`, `probe`, `progress`, `audio`, `video`, `tracks`, `loudness`, `gpu`, `convert`, `tools`. Tanpa Tauri. |
+| `src-tauri/src/window.rs`                           | Jendela utama dan ukuran awal.                                                                                          |
+| `src-tauri/capabilities/`                           | Izin webview.                                                                                                           |
+| `landing/`                                          | Halaman unduh statis. Dari aplikasi memakai `shared/`, rumus ukuran `src/domain/`, logo, dan screenshot.                |
+| `scripts/`                                          | `prepare-ffmpeg.mjs` (FFmpeg), `collect-release.mjs` (exe rilis).                                                       |
 
 ## Command
 
@@ -68,9 +68,10 @@ Menambah fitur: tipe di `model.rs` → command di `commands.rs` (daftarkan di `l
    `probe_files` menjalankan beberapa ffprobe sekaligus (maks. 8), urutan hasil tetap.
 2. Mulai: `start_queue` memvalidasi, lalu `QueueRunner` memproses satu file sekaligus.
 3. Per item: validasi path (termasuk potongan) → ffprobe ulang (data dari webview tidak dipercaya; nomor trek dicek) → `Job` audio/video.
-4. `media::convert::run`: ffmpeg menulis `<output>.part` → verifikasi (video) → `persist_noclobber` ke nama akhir.
-5. Progress: `-progress pipe:1` (`out_time_us`) → dibatasi 100 ms → `Channel`, sekaligus progress ikon taskbar.
-6. Selesai: laporan CSV (jika diminta) → notifikasi.
+4. Jika normalisasi diminta: `media::loudness::measure` per trek hasil, hasilnya jadi filter.
+5. `media::convert::run`: ffmpeg menulis `<output>.part` → verifikasi (video) → `persist_noclobber` ke nama akhir.
+6. Progress: `-progress pipe:1` (`out_time_us`) → dibatasi 100 ms → `Channel`, sekaligus progress ikon taskbar.
+7. Selesai: laporan CSV (jika diminta) → notifikasi.
 
 ## Perkiraan ukuran & waktu
 

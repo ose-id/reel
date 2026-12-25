@@ -1,6 +1,6 @@
-import { AUDIO_FORMAT_INFO } from '@domain/audio'
+import { AUDIO_FORMAT_INFO, loudnessLabel } from '@domain/audio'
 import type { ConvertOptions } from '@domain/types'
-import { EDITING_PROFILES, isEditingFormat } from '@domain/video'
+import { EDITING_PROFILES, isEditingFormat, screenSize } from '@domain/video'
 import { computed, type Ref } from 'vue'
 import { t } from '../i18n'
 import { formatEta } from '../utils/format'
@@ -19,25 +19,37 @@ interface StatusSources {
 export function useStatusText(sources: StatusSources) {
   const { options, stats, running, adding, addingProgress, remainingTotal, pendingSize } = sources
 
-  const outputSummary = computed(() => {
-    const { summary, video } = t.value
-    if (options.kind === 'video') {
-      const { videoFormat, videoQuality, videoResolution, videoDepth, doubleRate } = options
-      const { label } = video.formats[videoFormat]
-      if (videoFormat === 'copy') return summary.copy(label)
-      return [
-        label,
-        isEditingFormat(videoFormat) ? EDITING_PROFILES[videoFormat][videoQuality] : video.qualities[videoQuality],
-        videoFormat === 'h265' && videoDepth === '10' ? '10-bit' : '',
-        videoResolution === 'source' ? '' : `${videoResolution}p`,
-        doubleRate ? '50p/60p' : '',
-      ]
-        .filter(Boolean)
-        .join(' · ')
-    }
+  const audioSummary = () => {
+    const { summary } = t.value
     const info = AUDIO_FORMAT_INFO[options.format]
     if (options.format === 'wav') return summary.lossless(`${info.label} ${options.wavDepth}-bit`)
     return info.lossless ? summary.lossless(info.label) : `${info.label} ${options.bitrate} kbps`
+  }
+
+  /** Bagian ringkasan video di antara nama format dan volume. */
+  const videoDetails = () => {
+    const { videoFormat, videoQuality, videoResolution, videoDepth, doubleRate } = options
+    const rate = doubleRate ? '50p/60p' : ''
+    if (videoFormat === 'dxv') {
+      const screen = screenSize(videoFormat, options.screenFit, options.screenWidth, options.screenHeight)
+      return [screen ? `${screen.width}×${screen.height}` : '', rate]
+    }
+    const { qualities } = t.value.video
+    return [
+      isEditingFormat(videoFormat) ? EDITING_PROFILES[videoFormat][videoQuality] : qualities[videoQuality],
+      videoFormat === 'h265' && videoDepth === '10' ? '10-bit' : '',
+      videoResolution === 'source' ? '' : `${videoResolution}p`,
+      rate,
+    ]
+  }
+
+  const outputSummary = computed(() => {
+    const { summary, video } = t.value
+    const loudness = options.loudness === 'off' ? '' : loudnessLabel(options.loudness)
+    if (options.kind === 'audio') return [audioSummary(), loudness].filter(Boolean).join(' · ')
+    const { label } = video.formats[options.videoFormat]
+    if (options.videoFormat === 'copy') return summary.copy(label)
+    return [label, ...videoDetails(), loudness].filter(Boolean).join(' · ')
   })
 
   const statusLine = computed(() => {

@@ -1,9 +1,10 @@
 import type { AudioStreamInfo } from '../bindings/AudioStreamInfo'
-import { estimateOutputSize, TYPICAL_SPEED } from './audio'
+import { estimateOutputSize, LOUDNESS_SPEED, TYPICAL_SPEED } from './audio'
 import type { ConvertOptions, ProbedFile, QueueEntry, SizeRange } from './types'
 import {
   effectiveVideoFormat,
   estimateVideoSize,
+  screenSize,
   TYPICAL_VIDEO_RATE,
   type VideoSizeInput,
   videoWorkUnits,
@@ -54,10 +55,26 @@ function videoInput(file: Source, options: ConvertOptions): VideoSizeInput {
     hasAudio: file.hasAudio,
     audioOutputs: audioOutputs(file, options).filter((audio) => audio !== null),
     doubleRate: options.doubleRate,
+    screen: screenSize(options.videoFormat, options.screenFit, options.screenWidth, options.screenHeight),
   }
 }
 
+/**
+ * Normalisasi volume menambah dua tahap (ukur dan terapkan) per trek hasil. Waktunya
+ * diubah ke satuan pekerjaan yang sama, dengan key sendiri karena kecepatannya berbeda.
+ */
+function withLoudness(plan: WorkPlan, file: Source, options: ConvertOptions): WorkPlan {
+  const copying = options.kind === 'video' && options.videoFormat === 'copy'
+  if (options.loudness === 'off' || copying || !file.hasAudio) return plan
+  const seconds = (2 * file.duration * audioOutputs(file, options).length) / LOUDNESS_SPEED
+  return { ...plan, key: `${plan.key}:loudness`, units: plan.units + seconds * plan.typicalRate }
+}
+
 export function planWork(file: Source, options: ConvertOptions): WorkPlan {
+  return withLoudness(planConversion(file, options), file, options)
+}
+
+function planConversion(file: Source, options: ConvertOptions): WorkPlan {
   if (options.kind === 'audio') {
     const units = file.duration * audioOutputs(file, options).length
     return { key: `audio:${options.format}`, units, typicalRate: TYPICAL_SPEED[options.format] }

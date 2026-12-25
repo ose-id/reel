@@ -5,6 +5,7 @@ import {
   AUDIO_FORMATS,
   type AudioBitrate,
   type AudioFormat,
+  type Loudness,
   type WavDepth,
 } from '@domain/audio'
 import { computed } from 'vue'
@@ -13,6 +14,7 @@ import Disclosure from '../ui/Disclosure.vue'
 import OptionSection from '../ui/OptionSection.vue'
 import SegmentedControl from '../ui/SegmentedControl.vue'
 import AudioGuide from './AudioGuide.vue'
+import LoudnessOption from './LoudnessOption.vue'
 
 /** Opsi untuk hasil audio: format, bitrate (lossy) atau kedalaman bit (WAV), dan penjelasan. */
 defineProps<{
@@ -23,6 +25,7 @@ defineProps<{
 const format = defineModel<AudioFormat>('format', { required: true })
 const bitrate = defineModel<AudioBitrate>('bitrate', { required: true })
 const wavDepth = defineModel<WavDepth>('wavDepth', { required: true })
+const loudness = defineModel<Loudness>('loudness', { required: true })
 
 const FORMAT_OPTIONS = AUDIO_FORMATS.map((value) => ({ value, label: AUDIO_FORMAT_INFO[value].label }))
 const BITRATE_OPTIONS = AUDIO_BITRATES.map((kbps) => ({ value: kbps, label: String(kbps) }))
@@ -47,6 +50,8 @@ const formatLabel = computed(() => AUDIO_FORMAT_INFO[format.value].label)
   <OptionSection v-if="format === 'wav'" :title="t.audio.depthTitle" :hint="t.audio.depthHint">
     <SegmentedControl v-model="wavDepth" :options="DEPTH_OPTIONS" :disabled="disabled" :label="t.audio.depthTitle" />
   </OptionSection>
+
+  <LoudnessOption v-model="loudness" :disabled="disabled" />
 
   <Disclosure :title="t.guide.about(formatLabel)" :more="t.guide.more">
     <AudioGuide :format="format" :bitrate="bitrate" :queue-size="queueSize" />

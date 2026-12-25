@@ -24,6 +24,9 @@ pub struct MediaInfo {
     pub start_time: f64,
     /// Timecode kamera (`HH:MM:SS:FF`), jika ada.
     pub timecode: Option<String>,
+    /// Video HD tanpa keterangan matriks warna: anggap BT.709 saat diubah ke RGB (ffmpeg
+    /// menganggapnya BT.601, sehingga warna bergeser).
+    pub assume_bt709: bool,
 }
 
 #[derive(Deserialize)]
@@ -63,6 +66,7 @@ struct ProbeStream {
     r_frame_rate: Option<String>,
     field_order: Option<String>,
     color_transfer: Option<String>,
+    color_space: Option<String>,
     pix_fmt: Option<String>,
     disposition: Option<Disposition>,
     tags: Tags,
@@ -76,10 +80,12 @@ struct Disposition {
 
 const ENTRIES: &str = "format=duration,start_time:format_tags=timecode:\
 stream=codec_type,codec_name,channels,sample_rate,width,height,sample_aspect_ratio,avg_frame_rate,\
-r_frame_rate,field_order,color_transfer,pix_fmt:stream_tags=timecode,language,title:\
+r_frame_rate,field_order,color_transfer,color_space,pix_fmt:stream_tags=timecode,language,title:\
 stream_disposition=attached_pic";
 
 const INTERLACED_FIELD_ORDERS: [&str; 4] = ["tt", "bb", "tb", "bt"];
+/// Tinggi minimum yang dianggap HD.
+const HD_HEIGHT: u32 = 720;
 /// PQ (HDR10, Dolby Vision) dan HLG (iPhone, kamera HP).
 const HDR_TRANSFERS: [&str; 2] = ["smpte2084", "arib-std-b67"];
 
@@ -181,6 +187,10 @@ fn parse(json: &str) -> Result<MediaInfo> {
         audio_tracks,
         video: video_stream.and_then(video_info),
         timecode,
+        assume_bt709: video_stream.is_some_and(|stream| {
+            matches!(stream.color_space.as_deref(), None | Some("unknown"))
+                && stream.height.is_some_and(|height| height >= HD_HEIGHT)
+        }),
     })
 }
 

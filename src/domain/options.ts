@@ -1,7 +1,7 @@
 // Opsi konversi: nilai awal, pembacaan opsi tersimpan, dan penanda "setelan ini sudah dipakai".
-import { AUDIO_BITRATES, AUDIO_FORMAT_INFO, AUDIO_FORMATS } from './audio'
+import { AUDIO_BITRATES, AUDIO_FORMAT_INFO, AUDIO_FORMATS, LOUDNESS_CHOICES } from './audio'
 import type { ConvertOptions } from './types'
-import { VIDEO_FORMATS, VIDEO_QUALITIES, VIDEO_RESOLUTIONS } from './video'
+import { isScreenSide, SCREEN_FITS, screenSize, VIDEO_FORMATS, VIDEO_QUALITIES, VIDEO_RESOLUTIONS } from './video'
 
 export const DEFAULT_OPTIONS: ConvertOptions = {
   kind: 'audio',
@@ -13,14 +13,20 @@ export const DEFAULT_OPTIONS: ConvertOptions = {
   wavDepth: '16',
   trackMode: 'mix',
   videoDepth: '8',
+  screenFit: 'source',
+  screenWidth: 1920,
+  screenHeight: 1080,
+  loudness: 'off',
   doubleRate: false,
   useGpu: false,
   saveReport: false,
   outputDir: null,
 }
 
+type ScreenSide = 'screenWidth' | 'screenHeight'
+
 type ChoiceKey = {
-  [K in keyof ConvertOptions]: K extends 'outputDir' | 'doubleRate' | 'useGpu' | 'saveReport' ? never : K
+  [K in keyof ConvertOptions]: K extends 'outputDir' | 'doubleRate' | 'useGpu' | 'saveReport' | ScreenSide ? never : K
 }[keyof ConvertOptions]
 
 const CHOICES: { [K in ChoiceKey]: readonly ConvertOptions[K][] } = {
@@ -33,6 +39,8 @@ const CHOICES: { [K in ChoiceKey]: readonly ConvertOptions[K][] } = {
   wavDepth: ['16', '24'],
   trackMode: ['mix', 'split'],
   videoDepth: ['8', '10'],
+  screenFit: SCREEN_FITS,
+  loudness: LOUDNESS_CHOICES,
 }
 
 /** Opsi tersimpan bisa dari versi lama atau rusak, jadi tiap nilai diperiksa satu per satu. */
@@ -44,6 +52,9 @@ export function parseOptions(saved: unknown): ConvertOptions {
   }
   for (const key of ['doubleRate', 'useGpu', 'saveReport'] as const) {
     if (typeof source[key] === 'boolean') result[key] = source[key]
+  }
+  for (const key of ['screenWidth', 'screenHeight'] as const) {
+    if (isScreenSide(source[key])) result[key] = source[key]
   }
   if (typeof source.outputDir === 'string') result.outputDir = source.outputDir
   return result as ConvertOptions
@@ -60,10 +71,18 @@ export function settingsKey(options: ConvertOptions, tracks: readonly number[]):
     const detail = AUDIO_FORMAT_INFO[options.format].lossless
       ? options.format === 'wav' && options.wavDepth
       : options.bitrate
-    return JSON.stringify([options.format, detail, audioTracks, options.outputDir])
+    return JSON.stringify([options.format, detail, options.loudness, audioTracks, options.outputDir])
   }
-  const { videoFormat, videoQuality, videoResolution, videoDepth, doubleRate } = options
-  const encode =
-    videoFormat === 'copy' ? [] : [videoQuality, videoResolution, doubleRate, videoFormat === 'h265' && videoDepth]
-  return JSON.stringify([videoFormat, encode, audioTracks, options.outputDir])
+  return JSON.stringify([options.videoFormat, videoSettings(options), audioTracks, options.outputDir])
+}
+
+/** Setelan yang berpengaruh pada hasil video; mode salin tidak punya. */
+function videoSettings(options: ConvertOptions) {
+  const { videoFormat, videoQuality, videoResolution, videoDepth, doubleRate, loudness } = options
+  if (videoFormat === 'copy') return []
+  if (videoFormat === 'dxv') {
+    const screen = screenSize(videoFormat, options.screenFit, options.screenWidth, options.screenHeight)
+    return [doubleRate, loudness, screen && [options.screenFit, screen]]
+  }
+  return [videoQuality, videoResolution, doubleRate, videoFormat === 'h265' && videoDepth, loudness]
 }

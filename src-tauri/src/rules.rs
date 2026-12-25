@@ -7,8 +7,8 @@ use std::sync::LazyLock;
 use serde::Deserialize;
 
 use crate::model::{
-    AudioFormat, AudioStreamInfo, VideoFormat, VideoQuality, VideoResolution, VideoStreamInfo,
-    WavDepth,
+    AudioFormat, AudioStreamInfo, Loudness, VideoFormat, VideoQuality, VideoResolution,
+    VideoStreamInfo, WavDepth,
 };
 use crate::paths::extension_of;
 
@@ -24,6 +24,26 @@ pub struct Rules {
     pub max_items: usize,
     pub audio: AudioRules,
     pub video: VideoRules,
+    /// Target tiap pilihan normalisasi; `Off` tidak punya.
+    pub loudness: HashMap<Loudness, LoudnessTarget>,
+}
+
+#[derive(Clone, Copy, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LoudnessTarget {
+    /// LUFS.
+    pub integrated: f64,
+    /// dBTP.
+    pub true_peak: f64,
+    /// LU.
+    pub range: f64,
+}
+
+/// Batas lebar dan tinggi ukuran layar (DXV).
+#[derive(Deserialize)]
+pub struct ScreenRules {
+    pub min: u32,
+    pub max: u32,
 }
 
 #[derive(Deserialize)]
@@ -53,6 +73,7 @@ pub struct VideoRules {
     pub crf: HashMap<VideoFormat, HashMap<VideoQuality, u32>>,
     pub copyable: HashMap<String, Vec<String>>,
     pub copy_safe_containers: Vec<String>,
+    pub screen: ScreenRules,
 }
 
 impl Rules {

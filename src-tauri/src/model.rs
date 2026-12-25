@@ -34,6 +34,37 @@ pub enum VideoFormat {
     Prores,
     /// Avid DNxHR dalam MOV, untuk editing.
     Dnxhr,
+    /// Resolume DXV (DXT1, tanpa alpha) dalam MOV, untuk diputar di layar acara.
+    Dxv,
+}
+
+/// Cara gambar ditempatkan di ukuran layar (DXV).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
+#[ts(export)]
+pub enum ScreenFit {
+    /// Ukuran sumber; lebar dan tinggi layar diabaikan.
+    #[default]
+    Source,
+    /// Seluruh gambar tampil, sisanya hitam.
+    Fit,
+    /// Layar penuh, bagian yang lewat dipotong.
+    Fill,
+    /// Layar penuh, perbandingan sisi diubah.
+    Stretch,
+}
+
+/// Normalisasi volume (angka target di `shared/rules.json`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
+#[ts(export)]
+pub enum Loudness {
+    #[default]
+    Off,
+    /// -14 LUFS, untuk diunggah.
+    Online,
+    /// -23 LUFS (EBU R128), untuk siaran.
+    Broadcast,
 }
 
 /// Kedalaman bit WAV hasil.
@@ -104,6 +135,11 @@ pub struct ConvertOptions {
     pub wav_depth: WavDepth,
     pub track_mode: TrackMode,
     pub video_depth: VideoDepth,
+    /// Ukuran layar hasil DXV.
+    pub screen_fit: ScreenFit,
+    pub screen_width: u32,
+    pub screen_height: u32,
+    pub loudness: Loudness,
     /// Sumber interlaced jadi 50p/60p (satu frame per field), bukan 25p/30p.
     pub double_rate: bool,
     /// Encode H.264/H.265 lewat GPU jika tersedia.
@@ -264,9 +300,12 @@ pub enum Message {
     InvalidItem,
     DuplicateItem,
     InvalidBitrate,
+    InvalidScreenSize,
     TrackNotFound,
     /// Encode GPU gagal, dipakai encoder CPU.
     GpuFallback,
+    /// Audio senyap atau terlalu pendek untuk diukur; volumenya dibiarkan.
+    LoudnessSkipped,
     QueueBusy,
     CorruptMedia,
     PermissionDenied,

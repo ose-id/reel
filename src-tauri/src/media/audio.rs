@@ -24,6 +24,9 @@ pub struct AudioJob {
     pub tracks: Vec<SelectedTrack>,
     #[serde(default)]
     pub wav_depth: WavDepth,
+    /// Filter normalisasi volume (lihat `loudness`).
+    #[serde(default)]
+    pub normalize: Option<String>,
 }
 
 /// WAV standar: PCM 16-bit (atau 24-bit jika diminta), maks. stereo 48 kHz, tanpa metadata.
@@ -88,7 +91,11 @@ fn codec_args(job: &AudioJob) -> Vec<String> {
 /// Ambil trek audio terpilih dari video.
 pub fn args(job: &AudioJob) -> Vec<String> {
     let mut args = input_prefix(&job.input_path);
-    args.extend(tracks::map_args(&job.tracks, job.tracks.len() > 1));
+    args.extend(tracks::map_args(
+        &job.tracks,
+        job.tracks.len() > 1,
+        std::slice::from_ref(&job.normalize),
+    ));
     args.push("-vn".into());
     args.extend(codec_args(job));
     args.extend(output_suffix(&job.output_path));

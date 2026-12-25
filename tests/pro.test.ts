@@ -102,7 +102,7 @@ describe('peringatan sebelum mulai', () => {
   })
 
   test('WAV 16-bit dari sumber 24-bit', () => {
-    expect(codes(file(), { format: 'wav' })).toEqual(['wav16'])
+    expect(codes(file(), { format: 'wav' })).toEqual(['pcm16'])
     expect(codes(file(), { format: 'wav', wavDepth: '24' })).toEqual([])
   })
 })
@@ -121,6 +121,53 @@ describe('perkiraan untuk fitur profesional', () => {
     const size = (o: Partial<ConvertOptions>) => estimateSize(file(), options({ kind: 'video', ...o })).max
     expect(size({ videoFormat: 'prores' })).toBeGreaterThan(size({}) * 5)
     expect(size({ doubleRate: true })).toBeGreaterThan(size({}))
+  })
+})
+
+describe('DXV dan normalisasi volume', () => {
+  const screen = { kind: 'video', videoFormat: 'dxv', screenFit: 'fit', screenWidth: 1536, screenHeight: 384 } as const
+
+  test('ukuran layar tersimpan diperiksa', () => {
+    expect(parseOptions({ screenWidth: 1536, screenHeight: 384 })).toEqual(
+      options({ screenWidth: 1536, screenHeight: 384 }),
+    )
+    for (const bad of [0, 63, 8193, 100.5, '1920']) {
+      expect(parseOptions({ screenWidth: bad }).screenWidth).toBe(1920)
+    }
+  })
+
+  test('penanda setelan hanya berisi yang berpengaruh', () => {
+    const key = (o: Partial<ConvertOptions>) => settingsKey(options(o), [])
+    expect(key({ ...screen, videoQuality: 'high', videoResolution: '720' })).toBe(key(screen))
+    expect(key({ ...screen, screenWidth: 3840 })).not.toBe(key(screen))
+    expect(key({ ...screen, screenFit: 'source', screenWidth: 3840 })).toBe(key({ ...screen, screenFit: 'source' }))
+    expect(key({ loudness: 'online' })).not.toBe(key({}))
+    expect(key({ kind: 'video', videoFormat: 'copy', loudness: 'online' })).toBe(
+      key({ kind: 'video', videoFormat: 'copy' }),
+    )
+  })
+
+  test('DXV jauh lebih besar dari H.264 dan mengikuti ukuran layar', () => {
+    const size = (o: Partial<ConvertOptions>) => estimateSize(file(), options({ kind: 'video', ...o })).max
+    expect(size({ videoFormat: 'dxv' })).toBeGreaterThan(size({}) * 5)
+    expect(size(screen)).toBeLessThan(size({ videoFormat: 'dxv' }) / 2)
+    expect(size({ ...screen, screenFit: 'source' })).toBe(size({ videoFormat: 'dxv' }))
+  })
+
+  test('normalisasi menambah waktu, kecuali di mode salin', () => {
+    const plan = (o: Partial<ConvertOptions>) => planWork(file(), options(o))
+    expect(plan({ loudness: 'online' }).units).toBeGreaterThan(plan({}).units)
+    expect(plan({ loudness: 'online' }).key).not.toBe(plan({}).key)
+    const copy = { kind: 'video', videoFormat: 'copy' } as const
+    expect(plan({ ...copy, loudness: 'online' })).toEqual(plan(copy))
+  })
+
+  test('peringatan DXV: audio 16-bit dan transparansi', () => {
+    const codes = (source: ProbedFile) =>
+      lossWarnings({ ...source, tracks: [] }, options(screen)).map((warning) => warning.code)
+    expect(codes(file())).toEqual(['pcm16'])
+    const alpha = file({ video: { ...CAMERA, pixelFormat: 'yuva444p10le' }, audioTracks: [] })
+    expect(codes(alpha)).toEqual(['bitDepth', 'alpha'])
   })
 })
 

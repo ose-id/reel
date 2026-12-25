@@ -1,11 +1,12 @@
-//! Argumen ffmpeg untuk menghasilkan MP4 (atau MOV untuk format editing).
+//! Argumen ffmpeg untuk menghasilkan MP4, atau MOV untuk format editing dan DXV.
 
 use super::tracks::{self, SelectedTrack};
 use super::{input_prefix, output_suffix, strings};
 use serde::Deserialize;
 
 use crate::model::{
-    AudioStreamInfo, VideoDepth, VideoFormat, VideoQuality, VideoResolution, VideoStreamInfo,
+    AudioStreamInfo, ScreenFit, VideoDepth, VideoFormat, VideoQuality, VideoResolution,
+    VideoStreamInfo,
 };
 use crate::rules::RULES;
 
@@ -27,6 +28,20 @@ pub struct VideoJob {
     pub mix: bool,
     #[serde(default)]
     pub timecode: Option<String>,
+    /// Sumber tanpa keterangan matriks warna yang harus dibaca sebagai BT.709.
+    #[serde(default)]
+    pub assume_bt709: bool,
+    /// Filter normalisasi volume per trek hasil (lihat `loudness`).
+    #[serde(default)]
+    pub normalize: Vec<Option<String>>,
+}
+
+/// Ukuran layar acara untuk hasil DXV.
+#[derive(Debug, Clone, Copy, Deserialize)]
+pub struct Screen {
+    pub width: u32,
+    pub height: u32,
+    pub fit: ScreenFit,
 }
 
 /// Encoder video di GPU.
@@ -60,7 +75,7 @@ impl GpuEncoder {
 #[derive(Debug, Clone, Copy, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct EncodeOptions {
-    /// H.264, H.265, ProRes, atau DNxHR (`Copy` diperlakukan sebagai H.264).
+    /// H.264, H.265, ProRes, DNxHR, atau DXV (`Copy` diperlakukan sebagai H.264).
     pub codec: VideoFormat,
     pub quality: VideoQuality,
     pub resolution: VideoResolution,
@@ -71,11 +86,19 @@ pub struct EncodeOptions {
     /// `None` = encoder CPU.
     #[serde(default)]
     pub gpu: Option<GpuEncoder>,
+    /// Hanya DXV; `None` = ukuran sumber.
+    #[serde(default)]
+    pub screen: Option<Screen>,
 }
 
 /// ProRes dan DNxHR: file besar, warna 4:2:2, audio PCM, untuk diedit lagi.
 pub fn is_editing(codec: VideoFormat) -> bool {
     matches!(codec, VideoFormat::Prores | VideoFormat::Dnxhr)
+}
+
+/// Format yang ditulis ke MOV dengan audio PCM.
+pub fn is_mov(codec: VideoFormat) -> bool {
+    is_editing(codec) || codec == VideoFormat::Dxv
 }
 
 /// Pengganti "tanpa batas" di rumus scale; lebih besar dari resolusi video mana pun.
@@ -106,13 +129,34 @@ fn pixel_format(options: EncodeOptions) -> &'static str {
         VideoFormat::Prores => "yuv422p10le",
         VideoFormat::Dnxhr if options.quality == VideoQuality::High => "yuv422p10le",
         VideoFormat::Dnxhr => "yuv422p",
+        // Encoder DXV hanya menerima RGB.
+        VideoFormat::Dxv => "rgba",
         VideoFormat::H265 if options.depth == VideoDepth::Bit10 => "yuv420p10le",
         _ => "yuv420p",
     }
 }
 
-/// Deinterlace → ukuran → HDR ke SDR → format piksel.
-fn filters(video: Option<&VideoStreamInfo>, options: EncodeOptions) -> String {
+/// Menempatkan gambar (sudah berpiksel persegi) ke ukuran layar.
+fn screen_filter(screen: Screen) -> Option<String> {
+    let Screen { width, height, fit } = screen;
+    let filled = |mode| format!("scale={width}:{height}:force_original_aspect_ratio={mode}");
+    match fit {
+        ScreenFit::Source => None,
+        ScreenFit::Fit => Some(format!(
+            "{},pad={width}:{height}:(ow-iw)/2:(oh-ih)/2:black,setsar=1",
+            filled("decrease")
+        )),
+        ScreenFit::Fill => Some(format!(
+            "{},crop={width}:{height},setsar=1",
+            filled("increase")
+        )),
+        ScreenFit::Stretch => Some(format!("scale={width}:{height},setsar=1")),
+    }
+}
+
+/// Deinterlace → ukuran → HDR ke SDR → format piksel → ukuran layar.
+fn filters(job: &VideoJob, options: EncodeOptions) -> String {
+    let video = job.video.as_ref();
     let interlaced = video.is_some_and(|v| v.interlaced);
     let deinterlace = if interlaced && options.double_rate {
         // Satu frame per field: 50i → 50p, gerak tetap mulus.
@@ -128,7 +172,12 @@ fn filters(video: Option<&VideoStreamInfo>, options: EncodeOptions) -> String {
     if video.is_some_and(|v| v.hdr) {
         chain.push(HDR_TO_SDR.into());
     }
+    if options.codec == VideoFormat::Dxv && job.assume_bt709 {
+        chain.push("scale=in_color_matrix=bt709".into());
+    }
     chain.push(format!("format={}", pixel_format(options)));
+    // Sesudah format: di RGB, pad dan crop tidak terikat dimensi genap.
+    chain.extend(options.screen.and_then(screen_filter));
     chain.join(",")
 }
 
@@ -174,6 +223,8 @@ fn codec_args(options: EncodeOptions) -> Vec<String> {
             };
             strings(&["-c:v", "dnxhd", "-profile:v", profile])
         }
+        // DXT1 ("Normal Quality, No Alpha") adalah satu-satunya varian di ffmpeg.
+        VideoFormat::Dxv => strings(&["-c:v", "dxv", "-format", "dxt1"]),
         codec => {
             let codec = if codec == VideoFormat::H265 {
                 VideoFormat::H265
@@ -219,7 +270,8 @@ fn codec_args(options: EncodeOptions) -> Vec<String> {
 
 fn encoder_args(options: EncodeOptions, video: Option<&VideoStreamInfo>) -> Vec<String> {
     let mut args = codec_args(options);
-    if video.is_some_and(|v| v.hdr) {
+    // DXV berisi RGB; tag matriks YUV tidak berlaku.
+    if video.is_some_and(|v| v.hdr) && options.codec != VideoFormat::Dxv {
         args.extend(strings(&[
             "-color_primaries",
             "bt709",
@@ -294,42 +346,53 @@ fn input_args(job: &VideoJob) -> Vec<String> {
     let mut args = input_prefix(&job.input_path);
     args.extend(strings(&["-map", "0:v:0"]));
     if job.has_audio {
-        args.extend(tracks::map_args(&job.tracks, job.mix));
+        args.extend(tracks::map_args(&job.tracks, job.mix, &job.normalize));
+    }
+    args
+}
+
+/// PCM 16-bit, maksimal stereo: yang pasti diputar aplikasi pemutar layar.
+fn playback_pcm_args(job: &VideoJob) -> Vec<String> {
+    let mut args = strings(&["-c:a", "pcm_s16le"]);
+    for (index, audio) in output_audio(job).iter().enumerate() {
+        if audio.channels > 2 {
+            args.extend([format!("-ac:a:{index}"), "2".into()]);
+        }
     }
     args
 }
 
 /// `max_muxing_queue_size`: rekaman kamera sering punya audio yang mulai lebih lambat dari
 /// video; tanpa ini ffmpeg bisa gagal "Too many packets buffered".
-fn output_args(job: &VideoJob, editing: bool) -> Vec<String> {
+fn output_args(job: &VideoJob, mov: bool) -> Vec<String> {
     let mut args = Vec::new();
     if let Some(timecode) = &job.timecode {
         args.extend(["-timecode".into(), timecode.clone()]);
     }
-    // faststart menulis ulang seluruh file; untuk file editing yang besar tidak ada gunanya.
-    if !editing {
+    // faststart menulis ulang seluruh file; untuk file MOV yang besar tidak ada gunanya.
+    if !mov {
         args.extend(strings(&["-movflags", "+faststart"]));
     }
-    let muxer = if editing { "mov" } else { "mp4" };
+    let muxer = if mov { "mov" } else { "mp4" };
     args.extend(strings(&["-max_muxing_queue_size", "9999", "-f", muxer]));
     args.extend(output_suffix(&job.output_path));
     args
 }
 
-/// Encode ulang: H.264/H.265 + AAC ke MP4, atau ProRes/DNxHR + PCM 24-bit ke MOV.
+/// Encode ulang: H.264/H.265 + AAC ke MP4, ProRes/DNxHR + PCM 24-bit ke MOV, atau DXV +
+/// PCM 16-bit ke MOV.
 pub fn encode_args(job: &VideoJob, options: EncodeOptions) -> Vec<String> {
-    let editing = is_editing(options.codec);
     let mut args = input_args(job);
-    args.extend(["-vf".into(), filters(job.video.as_ref(), options)]);
+    args.extend(["-vf".into(), filters(job, options)]);
     args.extend(encoder_args(options, job.video.as_ref()));
     if job.has_audio {
-        if editing {
-            args.extend(strings(&["-c:a", "pcm_s24le"]));
-        } else {
-            args.extend(aac_args(job, false));
+        match options.codec {
+            VideoFormat::Dxv => args.extend(playback_pcm_args(job)),
+            codec if is_editing(codec) => args.extend(strings(&["-c:a", "pcm_s24le"])),
+            _ => args.extend(aac_args(job, false)),
         }
     }
-    args.extend(output_args(job, editing));
+    args.extend(output_args(job, is_mov(options.codec)));
     args
 }
 

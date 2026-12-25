@@ -1,9 +1,11 @@
 // Kamus Inggris. Bentuknya menjadi tipe `Dictionary`, jadi bahasa lain wajib lengkap.
 import type { AudioFormat } from '../bindings/AudioFormat'
 import type { JobStatus } from '../bindings/JobStatus'
+import type { Loudness } from '../bindings/Loudness'
 import type { Message } from '../bindings/Message'
 import type { PathField } from '../bindings/PathField'
 import type { QueueSummary } from '../bindings/QueueSummary'
+import type { ScreenFit } from '../bindings/ScreenFit'
 import type { VideoFormat } from '../bindings/VideoFormat'
 import type { VideoQuality } from '../bindings/VideoQuality'
 
@@ -28,6 +30,8 @@ const messages: Messages = {
   invalidItem: () => 'A queue item is not valid.',
   duplicateItem: () => 'Duplicate queue item.',
   invalidBitrate: () => 'Invalid bitrate.',
+  invalidScreenSize: () => 'The screen size is not valid.',
+  loudnessSkipped: () => 'The audio is silent or too short to measure, so its volume was not changed.',
   trackNotFound: () => 'The chosen audio track is not in this file.',
   gpuFallback: () => 'GPU encoding was not possible, so the CPU was used.',
   queueBusy: () => 'A queue is already running.',
@@ -109,6 +113,14 @@ const videoFormats: Record<
     how: 'Re-encodes to Avid DNxHR (4:2:2) in a MOV file with 24-bit PCM audio. HQX keeps 10-bit; LB and SQ are 8-bit. Files are very large.',
     bestFor: 'Editing on Windows and in Avid.',
   },
+  dxv: {
+    label: 'DXV',
+    short: 'DXV',
+    meaning: 'Resolume codec',
+    how: 'Re-encodes to DXV (DXT1, the "Normal Quality, No Alpha" kind) in a MOV file with 16-bit PCM audio. Transparency is not kept. Files are large.',
+    bestFor:
+      'LED screens and projection from VJ software such as Resolume. Not yet tested inside Resolume, so try one file before the show.',
+  },
   copy: {
     label: 'MP4 copy',
     short: 'Copy',
@@ -120,6 +132,21 @@ const videoFormats: Record<
 }
 
 const qualities: Record<VideoQuality, string> = { small: 'Small', balanced: 'Balanced', high: 'High' }
+
+const screenFits: Record<ScreenFit, string> = { source: 'Original', fit: 'Fit', fill: 'Fill', stretch: 'Stretch' }
+
+const screenHints: Record<ScreenFit, string> = {
+  source: 'Keeps the size of the source video.',
+  fit: 'The whole picture is visible, with black bars where the shape differs.',
+  fill: 'Fills the screen and cuts off what sticks out.',
+  stretch: 'Fills the screen by changing the shape of the picture.',
+}
+
+const loudnessHints: Record<Loudness, string> = {
+  off: 'Volume stays as recorded.',
+  online: 'For uploads: YouTube, social media.',
+  broadcast: 'For TV and radio (EBU R128).',
+}
 
 export const en = {
   decimal: '.',
@@ -161,7 +188,12 @@ export const en = {
   },
   video: {
     formatTitle: 'Video format',
-    groups: { share: 'For sharing · MP4', edit: 'For editing · MOV', asIs: 'As is · MP4' },
+    groups: {
+      share: 'For sharing · MP4',
+      edit: 'For editing · MOV',
+      screen: 'For event screens · MOV',
+      asIs: 'As is · MP4',
+    },
     formats: videoFormats,
     profileTitle: 'Profile',
     profileHint: 'Higher profiles keep more detail and make bigger files.',
@@ -183,6 +215,14 @@ export const en = {
     roughEstimate:
       'Encoded sizes are rough estimates that depend on motion and noise. Videos that are already small (such as from WhatsApp) can get bigger.',
   },
+  screen: {
+    title: 'Screen size',
+    width: 'Width (px)',
+    height: 'Height (px)',
+    fits: screenFits,
+    hints: screenHints,
+  },
+  loudness: { title: 'Volume', off: 'Keep', hints: loudnessHints },
   table: {
     file: 'File',
     duration: 'Length',
@@ -217,8 +257,9 @@ export const en = {
     bitDepth: (from: number, to: number) => `${from}-bit becomes ${to}-bit`,
     chroma: (from: string, to: string) => `Color detail ${from} becomes ${to}`,
     tracks: (count: number) => `${count} other audio ${count === 1 ? 'track is' : 'tracks are'} left out`,
+    alpha: () => 'Transparency is not kept',
     audioAac: () => 'Audio becomes AAC',
-    wav16: () => 'Audio above 16-bit is saved as 16-bit',
+    pcm16: () => 'Audio above 16-bit is saved as 16-bit',
   },
   status,
   actions: {

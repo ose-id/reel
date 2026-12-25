@@ -1,4 +1,5 @@
 import rules from '@shared/rules.json'
+import type { ScreenFit } from '../bindings/ScreenFit'
 import type { VideoDepth } from '../bindings/VideoDepth'
 import type { VideoFormat } from '../bindings/VideoFormat'
 import type { VideoQuality } from '../bindings/VideoQuality'
@@ -6,10 +7,30 @@ import type { VideoResolution } from '../bindings/VideoResolution'
 import type { VideoStreamInfo } from '../bindings/VideoStreamInfo'
 import type { SizeRange } from './types'
 
-export type { VideoDepth, VideoFormat, VideoQuality, VideoResolution, VideoStreamInfo }
+export type { ScreenFit, VideoDepth, VideoFormat, VideoQuality, VideoResolution, VideoStreamInfo }
 
-/** H.264/H.265/salin menghasilkan MP4; ProRes dan DNxHR menghasilkan MOV untuk editing. */
-export const VIDEO_FORMATS = ['h264', 'h265', 'prores', 'dnxhr', 'copy'] as const satisfies readonly VideoFormat[]
+/** H.264/H.265/salin menghasilkan MP4; ProRes, DNxHR (editing), dan DXV (layar acara) MOV. */
+export const VIDEO_FORMATS = [
+  'h264',
+  'h265',
+  'prores',
+  'dnxhr',
+  'dxv',
+  'copy',
+] as const satisfies readonly VideoFormat[]
+
+export const SCREEN_FITS = ['source', 'fit', 'fill', 'stretch'] as const satisfies readonly ScreenFit[]
+
+/** Batas lebar dan tinggi layar (px), sama dengan yang diperiksa Rust. */
+export const SCREEN_LIMITS: { min: number; max: number } = rules.video.screen
+
+export const isScreenSide = (value: unknown): value is number =>
+  Number.isInteger(value) && (value as number) >= SCREEN_LIMITS.min && (value as number) <= SCREEN_LIMITS.max
+
+/** Ukuran layar yang berlaku: hanya DXV, dan hanya jika tidak memakai ukuran sumber. */
+export function screenSize(format: VideoFormat, fit: ScreenFit, width: number, height: number) {
+  return format === 'dxv' && fit !== 'source' ? { width, height } : null
+}
 
 type EditingFormat = Extract<VideoFormat, 'prores' | 'dnxhr'>
 
@@ -83,6 +104,7 @@ export function effectiveVideoFormat(
 /** Spesifikasi teknis hasil, mis. "libx264 · CRF 23 · 8-bit 4:2:0 · AAC 192k · .mp4"; '' untuk salin. */
 export function encodeSpec(format: VideoFormat, quality: VideoQuality, depth: VideoDepth, gpu: boolean): string {
   if (format === 'copy') return ''
+  if (format === 'dxv') return 'DXV DXT1 · RGB · PCM 16-bit · .mov'
   if (isEditingFormat(format)) {
     const profile = EDITING_PROFILES[format][quality]
     const picture = format === 'prores' || quality === 'high' ? '10-bit 4:2:2' : '8-bit 4:2:2'
@@ -127,6 +149,9 @@ const H265_SIZE_FACTOR = 0.6
 // ProRes dan DNxHR berbitrate hampir tetap: Proxy/LB, 422/SQ, HQ/HQX.
 const EDITING_BITS_PER_PIXEL: Record<VideoQuality, number> = { small: 0.72, balanced: 2.35, high: 3.55 }
 const PCM24_BYTES_PER_SAMPLE = 3
+// DXV (DXT1) paling besar 4 bit per piksel: grafis dan animasi 0,3–1,5, rekaman kamera 2,5–3,5.
+const DXV_BITS_PER_PIXEL: SizeRange = { min: 0.5, max: 3.5 }
+const PCM16_BYTES_PER_SAMPLE = 2
 const FALLBACK_VIDEO: VideoStreamInfo = {
   codec: '',
   width: 1920,
@@ -144,9 +169,10 @@ function encodedPixelsPerSecond(
   video: VideoStreamInfo | null,
   resolution: VideoResolution,
   doubleRate = false,
+  screen: VideoSizeInput['screen'] = null,
 ): number {
   const source = video ?? FALLBACK_VIDEO
-  const { width, height } = outputDimensions(source, resolution)
+  const { width, height } = screen ?? outputDimensions(source, resolution)
   const rate = (source.fps || FALLBACK_VIDEO.fps) * (doubleRate && source.interlaced ? 2 : 1)
   return width * height * rate
 }
@@ -165,6 +191,8 @@ export interface VideoSizeInput {
   /** Bentuk tiap trek audio hasil; kosong/tidak diisi = satu trek stereo 48 kHz. */
   audioOutputs?: readonly { channels: number; sampleRate: number }[]
   doubleRate?: boolean
+  /** Ukuran layar (DXV); kosong = ukuran sumber. */
+  screen?: { width: number; height: number } | null
 }
 
 /**
@@ -176,7 +204,8 @@ function effectiveEncode(input: VideoSizeInput) {
   return {
     format: effectiveVideoFormat(input.format, input.video, input.inputPath),
     quality: forced ? 'balanced' : input.quality,
-    resolution: forced ? 'source' : input.resolution,
+    // DXV mengatur ukurannya lewat ukuran layar.
+    resolution: forced || input.format === 'dxv' ? 'source' : input.resolution,
     doubleRate: !forced && input.doubleRate === true,
   } as const
 }
@@ -189,8 +218,17 @@ export function estimateVideoSize(input: VideoSizeInput): SizeRange {
     // Video disalin apa adanya; hanya audio yang mungkin di-encode ulang (selisih kecil).
     return { min: input.inputSize * 0.9, max: input.inputSize * 1.05 }
   }
-  const pixels = encodedPixelsPerSecond(input.video, resolution, doubleRate) * seconds
+  const pixels = encodedPixelsPerSecond(input.video, resolution, doubleRate, input.screen) * seconds
   const outputs = input.audioOutputs?.length ? input.audioOutputs : [{ channels: 2, sampleRate: 48_000 }]
+  if (format === 'dxv') {
+    const pcm = input.hasAudio
+      ? outputs.reduce((sum, a) => sum + Math.min(a.channels, 2) * a.sampleRate * PCM16_BYTES_PER_SAMPLE, 0) * seconds
+      : 0
+    return {
+      min: (pixels * DXV_BITS_PER_PIXEL.min) / 8 + pcm,
+      max: (pixels * DXV_BITS_PER_PIXEL.max) / 8 + pcm,
+    }
+  }
   if (isEditingFormat(format)) {
     const pcm = input.hasAudio
       ? outputs.reduce((sum, a) => sum + a.channels * a.sampleRate * PCM24_BYTES_PER_SAMPLE, 0) * seconds
@@ -217,6 +255,8 @@ export const TYPICAL_VIDEO_RATE: Record<VideoFormat, number> = {
   h265: 45_000_000,
   prores: 60_000_000,
   dnxhr: 150_000_000,
+  // Diukur Des 2026: 95–500 Mpx/dtk tergantung isi video.
+  dxv: 90_000_000,
   copy: 150_000_000,
 }
 
@@ -224,5 +264,5 @@ export const TYPICAL_VIDEO_RATE: Record<VideoFormat, number> = {
 export function videoWorkUnits(input: VideoSizeInput): number {
   const { format, resolution, doubleRate } = effectiveEncode(input)
   if (format === 'copy') return input.inputSize
-  return encodedPixelsPerSecond(input.video, resolution, doubleRate) * Math.max(0, input.durationSec)
+  return encodedPixelsPerSecond(input.video, resolution, doubleRate, input.screen) * Math.max(0, input.durationSec)
 }

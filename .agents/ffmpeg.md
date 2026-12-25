@@ -23,6 +23,20 @@ Aturan menjalankan FFmpeg dan membangun argumennya untuk audio dan video. Baca s
 
 `media/tracks.rs`. Tanpa pilihan: `-map 0:a:0`. Beberapa trek digabung jadi stereo (`Mix`): tepat dua trek mono memakai `amerge` (kiri/kanan, volume tidak berubah), selain itu `amix`. `Split`: hasil audio = satu file per trek (`nama - track N`; jika satu gagal, semuanya dihapus), hasil video = beberapa trek.
 
+## Normalisasi volume
+
+`media/loudness.rs`, opsi `loudness` (`off`, `online` -14 LUFS, `broadcast` -23 LUFS; target di `loudness` pada `shared/rules.json`). Dua tahap `loudnorm`:
+
+1. **Ukur**: seluruh trek dibaca ke `-f null`; angka keluar sebagai JSON di stdout (`print_format=json:stats_file=-`, supaya tetap `-v error`).
+2. **Terapkan**: filter yang sama dengan `measured_*`, `offset`, dan `linear=true`, lalu `aresample` ke sample rate sumber (loudnorm bekerja di 192 kHz).
+
+- Tiap trek hasil diukur sendiri (`tracks::outputs`). Untuk trek gabungan, filter disambung di dalam `filter_complex` karena keluarannya tidak boleh diberi `-af` lagi.
+- Jika hasil dibatasi stereo (MP3, WAV, MP4, DXV) dan sumbernya surround, `aformat=channel_layouts=stereo` dipasang **sebelum** pengukuran, supaya volume dihitung dari yang benar-benar ditulis.
+- Senyap (≤ -70 LUFS) atau terlalu pendek untuk diukur: volume tidak diubah, `JobUpdate.note = LoudnessSkipped`.
+- Tidak berlaku di mode salin, termasuk saat salin gagal lalu di-encode.
+- Progress: porsi tahap ukur 50% untuk audio, 10% untuk video. Batal berlaku di kedua tahap.
+- `loudnorm` lambat (±30× durasi audio per tahap di PC 20 thread); perkiraan waktu memakai `LOUDNESS_SPEED`.
+
 ## Potongan rekaman
 
 Potongan MPEG-TS (`.mts`, `.m2ts`, `.ts`) disambung dengan protokol `concat:a|b`; durasi = jumlah semua potongan.
@@ -46,16 +60,20 @@ Potongan MPEG-TS (`.mts`, `.m2ts`, `.ts`) disambung dengan protokol `concat:a|b`
 
 ## Video
 
-H.264, H.265, dan salin menghasilkan MP4 (`-movflags +faststart`); ProRes dan DNxHR menghasilkan MOV. Semua memakai `-max_muxing_queue_size 9999`.
+H.264, H.265, dan salin menghasilkan MP4 (`-movflags +faststart`); ProRes, DNxHR, dan DXV menghasilkan MOV. Semua memakai `-max_muxing_queue_size 9999`.
 
 - Satu trek video; subtitle dan data GoPro tidak ikut.
 - Timecode diteruskan dengan `-timecode` hanya untuk frame rate standar (`TIMECODE_RATES` di `jobs.rs`). Tanggal file hasil disamakan dengan sumber.
 - Audio MP4 selalu AAC 192k. Lebih dari 2 channel di-downmix ke stereo. Sumber tanpa audio menghasilkan MP4 tanpa audio.
 - **Encode** (`encode_args`): H.264 (`libx264`, `-preset fast`, `-profile:v high`) atau H.265 (`libx265`, tag `hvc1`). CRF per kualitas ada di `video.crf` (`shared/rules.json`). Hasil 8-bit 4:2:0 (`format=yuv420p`); H.265 boleh 10-bit (`yuv420p10le`, `main10`).
 - **Format editing**: ProRes (`prores_ks`, profil Proxy/422/HQ, `yuv422p10le`) dan DNxHR (`dnxhd`, `dnxhr_lb`/`sq` 8-bit, `hqx` 10-bit) dengan audio `pcm_s24le`.
+- **DXV** (Resolume): `-c:v dxv -format dxt1` (satu-satunya varian di ffmpeg: "Normal Quality, No Alpha"), `format=rgba`, audio `pcm_s16le` maks. stereo. Tidak ada HAP maupun DXV dengan alpha di FFmpeg 9.1.
+  - Ukuran layar (`screenFit` `source`/`fit`/`fill`/`stretch`, sisi 64–8192 dari `video.screen`): filter `scale`/`pad`/`crop` dipasang **sesudah** `format=rgba`, jadi dimensi ganjil pun boleh. `videoQuality` dan `videoResolution` diabaikan.
+  - Video HD tanpa keterangan matriks warna dibaca sebagai BT.709 (`MediaInfo.assume_bt709`); tanpa itu ffmpeg menganggapnya BT.601 dan warna RGB bergeser.
+  - **Belum diuji di Resolume Arena asli.** Jangan menulis "mendukung Resolume" di UI, README, atau landing sebelum diuji.
 - **50p/60p** (`doubleRate`): hanya jika probe bilang interlaced, `bwdif=mode=send_field:deint=all`.
 - **GPU** (`media/gpu.rs`): NVENC → Quick Sync → AMF, dicoba dengan encode beberapa frame karena encoder bisa terdaftar tanpa perangkat. Hanya H.264 dan H.265 8-bit; gagal diulang di CPU dengan `Message::GpuFallback`.
-- **Rantai filter** (`filters`): deinterlace → skala → HDR ke SDR → format piksel.
+- **Rantai filter** (`filters`): deinterlace → skala → HDR ke SDR → format piksel → ukuran layar (DXV).
   - Deinterlace selalu ada: `bwdif=mode=send_frame:parity=auto:deint=interlaced` (mengikuti tanda per frame dari decoder), atau `deint=all` jika probe yakin interlaced. **Jangan** diganti menjadi "hanya jika probe bilang interlaced": tidak semua rekaman ditandai benar di header.
   - Skala (`scale_filter`) menghasilkan piksel persegi (DV/DVD anamorfik dilebarkan), sisi pendek dibatasi `video.resolutionLimit`, dimensi genap, dan tidak memperbesar. Ditulis sebagai ekspresi ffmpeg karena rotasi video HP baru diterapkan sebelum filter. `scale_filter` dan `outputDimensions` (untuk perkiraan) harus tetap rumus yang sama.
   - HDR (PQ/HLG) di-tonemap ke SDR BT.709 setelah skala (tonemap berat), dan hasilnya diberi tag BT.709.
@@ -75,7 +93,7 @@ H.264, H.265, dan salin menghasilkan MP4 (`-movflags +faststart`); ProRes dan DN
 
 ## Menambah format atau opsi video
 
-Hasil untuk dibagikan selalu MP4; format editing memakai MOV.
+Hasil untuk dibagikan selalu MP4; format editing dan DXV memakai MOV.
 
 1. `model.rs` (varian enum), `shared/rules.json` (CRF, batas resolusi).
 2. `media/video.rs` (argumen).
