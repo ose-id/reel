@@ -20,6 +20,9 @@ Aplikasi memproses file lokal dan menjalankan binary eksternal, jadi batas webvi
 - Proses ffmpeg dalam Windows Job Object (`win32job`, `child_guard.rs`), ikut mati jika aplikasi mati.
 - FFmpeg bawaan diverifikasi SHA-256 saat diekstrak; skrip build mengunci SHA-256 arsip unduhan.
 - `open_folder` hanya untuk folder yang ada.
+- `open_result`/`reveal_result` hanya menerima hasil yang dibuat sesi ini (`AppState.results`): membuka path sembarang dari webview bisa menjalankan program.
+- Folder dibuka tanpa mengikuti tautan simbolik, dengan batas kedalaman dan `maxItems`.
+- Sel laporan CSV yang diawali `=`, `+`, `-`, `@` diberi apostrof (mencegah rumus spreadsheet).
 
 ## Lisensi komponen
 

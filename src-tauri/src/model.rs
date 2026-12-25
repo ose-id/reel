@@ -30,6 +30,43 @@ pub enum VideoFormat {
     H265,
     /// Pindah wadah tanpa encode ulang.
     Copy,
+    /// Apple ProRes 422 dalam MOV, untuk editing.
+    Prores,
+    /// Avid DNxHR dalam MOV, untuk editing.
+    Dnxhr,
+}
+
+/// Kedalaman bit WAV hasil.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub enum WavDepth {
+    #[default]
+    #[serde(rename = "16")]
+    Pcm16,
+    #[serde(rename = "24")]
+    Pcm24,
+}
+
+/// Beberapa trek audio terpilih: digabung ke stereo, atau dipertahankan terpisah
+/// (satu file per trek untuk hasil audio, beberapa trek untuk hasil video).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
+#[ts(export)]
+pub enum TrackMode {
+    #[default]
+    Mix,
+    Split,
+}
+
+/// Kedalaman bit H.265. H.264 selalu 8-bit agar diputar semua perangkat.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub enum VideoDepth {
+    #[default]
+    #[serde(rename = "8")]
+    Bit8,
+    #[serde(rename = "10")]
+    Bit10,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
@@ -64,6 +101,15 @@ pub struct ConvertOptions {
     pub video_format: VideoFormat,
     pub video_quality: VideoQuality,
     pub video_resolution: VideoResolution,
+    pub wav_depth: WavDepth,
+    pub track_mode: TrackMode,
+    pub video_depth: VideoDepth,
+    /// Sumber interlaced jadi 50p/60p (satu frame per field), bukan 25p/30p.
+    pub double_rate: bool,
+    /// Encode H.264/H.265 lewat GPU jika tersedia.
+    pub use_gpu: bool,
+    /// Tulis laporan CSV setelah antrian selesai.
+    pub save_report: bool,
     /// `None` = folder yang sama dengan file asli.
     pub output_dir: Option<String>,
 }
@@ -74,6 +120,20 @@ pub struct ConvertOptions {
 pub struct AudioStreamInfo {
     pub channels: u32,
     pub sample_rate: u32,
+}
+
+/// Satu trek audio di file sumber.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct AudioTrackInfo {
+    /// 0 = tidak diketahui.
+    pub channels: u32,
+    /// 0 = tidak diketahui.
+    pub sample_rate: u32,
+    pub codec: String,
+    /// Judul atau bahasa dari metadata, jika ada.
+    pub label: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -107,8 +167,24 @@ pub struct ProbedFile {
     pub size: u64,
     pub duration: f64,
     pub has_audio: bool,
+    /// Trek audio pertama, untuk perkiraan.
     pub audio: Option<AudioStreamInfo>,
+    pub audio_tracks: Vec<AudioTrackInfo>,
     pub video: Option<VideoStreamInfo>,
+    /// Waktu mulai dalam aliran (detik); dipakai mengenali potongan rekaman yang bersambung.
+    pub start_time: f64,
+}
+
+/// Hasil membuka folder yang diseret menjadi daftar file.
+#[derive(Debug, Clone, Default, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct ExpandResult {
+    pub files: Vec<String>,
+    /// Ada folder yang tidak berisi video sama sekali.
+    pub empty_folder: bool,
+    /// Daftar dipotong karena melebihi batas antrian.
+    pub truncated: bool,
 }
 
 #[derive(Debug, Clone, Serialize, TS)]
@@ -130,6 +206,12 @@ pub struct ProbeResult {
 pub struct QueueItem {
     pub id: String,
     pub path: String,
+    /// Potongan lanjutan dari rekaman yang sama, disambung setelah `path`.
+    #[serde(default)]
+    pub parts: Vec<String>,
+    /// Nomor trek audio (0 = pertama) yang diambil; kosong = trek pertama saja.
+    #[serde(default)]
+    pub tracks: Vec<u32>,
 }
 
 #[derive(Debug, Clone, Deserialize, TS)]
@@ -182,6 +264,9 @@ pub enum Message {
     InvalidItem,
     DuplicateItem,
     InvalidBitrate,
+    TrackNotFound,
+    /// Encode GPU gagal, dipakai encoder CPU.
+    GpuFallback,
     QueueBusy,
     CorruptMedia,
     PermissionDenied,
@@ -239,6 +324,10 @@ pub struct JobUpdate {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub output_path: Option<String>,
+    /// Jumlah file hasil jika lebih dari satu (trek dipisah).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub output_count: Option<u32>,
     /// Ukuran file hasil (byte), dikirim saat status `done`.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional, type = "number")]
@@ -259,6 +348,7 @@ impl JobUpdate {
             status,
             progress,
             output_path: None,
+            output_count: None,
             output_size: None,
             error: None,
             note: None,
@@ -275,4 +365,6 @@ pub struct QueueSummary {
     pub cancelled: u32,
     /// Folder output terakhir yang berhasil ditulis, untuk tombol "Buka folder output".
     pub last_output_dir: Option<String>,
+    /// Laporan CSV yang ditulis, jika diminta.
+    pub report_path: Option<String>,
 }

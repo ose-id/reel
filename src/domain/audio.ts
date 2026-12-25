@@ -1,9 +1,10 @@
 import rules from '@shared/rules.json'
 import type { AudioFormat } from '../bindings/AudioFormat'
 import type { AudioStreamInfo } from '../bindings/AudioStreamInfo'
+import type { WavDepth } from '../bindings/WavDepth'
 import type { SizeRange } from './types'
 
-export type { AudioFormat }
+export type { AudioFormat, WavDepth }
 
 export const AUDIO_FORMATS = ['mp3', 'm4a', 'wav', 'flac'] as const satisfies readonly AudioFormat[]
 
@@ -31,9 +32,10 @@ const FLAC_RATIO = { min: 0.5, max: 0.7 }
 
 // Aturan WAV dipakai bersama Rust (shared/rules.json).
 const WAV = rules.audio.wav
+const WAV_BYTES_PER_SAMPLE: Record<WavDepth, number> = { '16': 2, '24': 3 }
 
 /**
- * Bentuk audio di file WAV hasil: PCM 16-bit, maksimal stereo dan 48 kHz, agar bisa dibuka
+ * Bentuk audio di file WAV hasil: PCM 16-bit (atau 24-bit), maksimal stereo dan 48 kHz, agar bisa dibuka
  * semua player, editor, dan software lama. 5.1 di-downmix ke stereo; 88,2/176,4 kHz turun ke
  * 44,1 kHz dan 96/192 kHz ke 48 kHz. Mono dan sample rate ≤ 48 kHz dibiarkan apa adanya.
  * Harus sama dengan `Rules::wav_target` di Rust (diuji lewat shared/rules.cases.json).
@@ -45,8 +47,8 @@ export function wavTarget(source: AudioStreamInfo): AudioStreamInfo {
 }
 
 /** Ukuran data audio WAV (byte) untuk durasi tertentu. */
-function wavDataBytes(target: AudioStreamInfo, durationSec: number): number {
-  return target.sampleRate * target.channels * WAV.bytesPerSample * Math.max(0, durationSec)
+function wavDataBytes(target: AudioStreamInfo, durationSec: number, depth: WavDepth): number {
+  return target.sampleRate * target.channels * WAV_BYTES_PER_SAMPLE[depth] * Math.max(0, durationSec)
 }
 
 /**
@@ -58,9 +60,10 @@ export function estimateOutputSize(
   bitrate: AudioBitrate,
   durationSec: number,
   audio: AudioStreamInfo | null = null,
+  wavDepth: WavDepth = '16',
 ): SizeRange {
   const seconds = Math.max(0, durationSec)
-  if (format === 'wav') return pcmRange(audio && wavTarget(audio), seconds)
+  if (format === 'wav') return pcmRange(audio && wavTarget(audio), seconds, wavDepth)
   if (format === 'flac') {
     // FLAC menyimpan channel & sample rate asli (tidak di-downmix seperti WAV).
     const pcm = pcmRange(audio, seconds)
@@ -71,9 +74,12 @@ export function estimateOutputSize(
 }
 
 /** Ukuran PCM (byte): pasti jika bentuk audionya diketahui, selain itu rentang stereo 44,1–48 kHz. */
-function pcmRange(audio: AudioStreamInfo | null, seconds: number): SizeRange {
-  if (!audio) return { min: WAV_BYTES_PER_SEC.min * seconds, max: WAV_BYTES_PER_SEC.max * seconds }
-  const bytes = wavDataBytes(audio, seconds)
+function pcmRange(audio: AudioStreamInfo | null, seconds: number, depth: WavDepth = '16'): SizeRange {
+  if (!audio) {
+    const scale = (WAV_BYTES_PER_SAMPLE[depth] / 2) * seconds
+    return { min: WAV_BYTES_PER_SEC.min * scale, max: WAV_BYTES_PER_SEC.max * scale }
+  }
+  const bytes = wavDataBytes(audio, seconds, depth)
   return { min: bytes, max: bytes }
 }
 

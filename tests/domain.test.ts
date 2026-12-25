@@ -92,6 +92,12 @@ const OPTIONS: ConvertOptions = {
   videoFormat: 'h264',
   videoQuality: 'balanced',
   videoResolution: 'source',
+  wavDepth: '16',
+  trackMode: 'mix',
+  videoDepth: '8',
+  doubleRate: false,
+  useGpu: false,
+  saveReport: false,
   outputDir: null,
 }
 
@@ -102,7 +108,9 @@ const probed = (overrides: Partial<ProbedFile> = {}): ProbedFile => ({
   duration: 600,
   hasAudio: true,
   audio: { channels: 2, sampleRate: 48_000 },
+  audioTracks: [{ channels: 2, sampleRate: 48_000, codec: 'aac', label: null }],
   video: VIDEO_1080P,
+  startTime: 0,
   ...overrides,
 })
 
@@ -187,7 +195,9 @@ describe('format tampilan', () => {
     expect(locale.value).toBe('en')
     expect(formatBytes(1536)).toBe('1.5 KB')
     expect(formatEta(125)).toBe('2 min 5 s')
-    expect(t.value.result({ succeeded: 3, failed: 1, cancelled: 0, lastOutputDir: null })).toBe('3 succeeded, 1 failed')
+    expect(t.value.result({ succeeded: 3, failed: 1, cancelled: 0, lastOutputDir: null, reportPath: null })).toBe(
+      '3 succeeded, 1 failed',
+    )
     expect(translateMessage({ code: 'ffmpegFailed', exit: '1', detail: '' })).toBe('FFmpeg failed (code 1).')
   })
 
@@ -204,7 +214,9 @@ describe('format tampilan', () => {
     expect(formatEta(125)).toBe('2 mnt 5 dtk')
     expect(formatEta(3780)).toBe('1 jam 3 mnt')
     expect(formatSizeRange({ min: 5_000_000, max: 8_000_000 })).toBe('4,8 MB–7,6 MB')
-    expect(t.value.result({ succeeded: 3, failed: 1, cancelled: 0, lastOutputDir: null })).toBe('3 berhasil, 1 gagal')
+    expect(t.value.result({ succeeded: 3, failed: 1, cancelled: 0, lastOutputDir: null, reportPath: null })).toBe(
+      '3 berhasil, 1 gagal',
+    )
     expect(translateMessage({ code: 'copyFallback', codec: 'dvvideo' })).toContain('di-encode ulang ke H.264')
     locale.value = 'en'
   })

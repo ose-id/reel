@@ -8,6 +8,10 @@ export type JobUpdate = { id: string, status: JobStatus,
  */
 progress: number, outputPath?: string, 
 /**
+ * Jumlah file hasil jika lebih dari satu (trek dipisah).
+ */
+outputCount?: number, 
+/**
  * Ukuran file hasil (byte), dikirim saat status `done`.
  */
 outputSize?: number, error?: Message, 

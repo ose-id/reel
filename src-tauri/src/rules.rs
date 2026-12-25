@@ -8,6 +8,7 @@ use serde::Deserialize;
 
 use crate::model::{
     AudioFormat, AudioStreamInfo, VideoFormat, VideoQuality, VideoResolution, VideoStreamInfo,
+    WavDepth,
 };
 use crate::paths::extension_of;
 
@@ -37,7 +38,6 @@ pub struct AudioRules {
 pub struct WavRules {
     pub max_channels: u32,
     pub max_sample_rate: u32,
-    pub bytes_per_sample: u32,
     /// Di atas ini header WAV biasa rusak (batas 4 GiB), jadi ditulis sebagai RF64.
     pub rf64_threshold_bytes: f64,
 }
@@ -46,6 +46,8 @@ pub struct WavRules {
 #[serde(rename_all = "camelCase")]
 pub struct VideoRules {
     pub extension: String,
+    /// Wadah format editing (ProRes, DNxHR).
+    pub editing_extension: String,
     pub audio_bitrate_kbps: u32,
     pub resolution_limit: HashMap<VideoResolution, Option<u32>>,
     pub crf: HashMap<VideoFormat, HashMap<VideoQuality, u32>>,
@@ -75,9 +77,17 @@ impl Rules {
         }
     }
 
-    pub fn wav_data_bytes(&self, target: AudioStreamInfo, duration_sec: f64) -> f64 {
-        f64::from(target.sample_rate * target.channels * self.audio.wav.bytes_per_sample)
-            * duration_sec.max(0.0)
+    pub fn wav_data_bytes(
+        &self,
+        target: AudioStreamInfo,
+        duration_sec: f64,
+        depth: WavDepth,
+    ) -> f64 {
+        let bytes_per_sample = match depth {
+            WavDepth::Pcm16 => 2,
+            WavDepth::Pcm24 => 3,
+        };
+        f64::from(target.sample_rate * target.channels * bytes_per_sample) * duration_sec.max(0.0)
     }
 
     /// Aman disalin ke MP4 tanpa encode ulang: codec + pixel format yang diputar semua

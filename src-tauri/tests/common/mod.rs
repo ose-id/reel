@@ -195,6 +195,12 @@ pub fn audio_options(format: AudioFormat, output_dir: Option<&Path>) -> ConvertO
         video_format: VideoFormat::H264,
         video_quality: VideoQuality::Balanced,
         video_resolution: VideoResolution::Source,
+        wav_depth: Default::default(),
+        track_mode: Default::default(),
+        video_depth: Default::default(),
+        double_rate: false,
+        use_gpu: false,
+        save_report: false,
         output_dir: output_dir.map(path_string),
     }
 }
@@ -214,6 +220,8 @@ pub fn request(inputs: &[&Path], options: ConvertOptions) -> StartQueueRequest {
         .map(|(i, path)| QueueItem {
             id: i.to_string(),
             path: path_string(path),
+            parts: Vec::new(),
+            tracks: Vec::new(),
         })
         .collect();
     StartQueueRequest {

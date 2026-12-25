@@ -4,12 +4,16 @@ use std::collections::HashSet;
 use std::path::PathBuf;
 
 use crate::error::Result;
-use crate::model::{Message, PathField, StartQueueRequest};
+use crate::model::{Message, PathField, QueueItem, StartQueueRequest};
 use crate::paths::extension_of;
 use crate::rules::RULES;
 
 const MAX_PATH_LENGTH: usize = 32_767;
 const MAX_ID_LENGTH: usize = 100;
+const MAX_PARTS: usize = 500;
+const MAX_TRACKS: usize = 64;
+/// Hanya aliran MPEG-TS yang aman disambung byte demi byte.
+const PART_EXTENSIONS: [&str; 3] = [".mts", ".m2ts", ".ts"];
 
 fn absolute_path(value: &str, field: PathField) -> Result<PathBuf> {
     if value.is_empty() || value.len() > MAX_PATH_LENGTH || value.contains('\0') {
@@ -50,6 +54,24 @@ pub fn output_directory(value: &str) -> Result<()> {
     Ok(())
 }
 
+/// Potongan lanjutan dan nomor trek satu item.
+fn item_extras(item: &QueueItem) -> Result<()> {
+    if item.parts.len() > MAX_PARTS || item.tracks.len() > MAX_TRACKS {
+        return Err(Message::InvalidItem.into());
+    }
+    for part in std::iter::once(&item.path).chain(&item.parts) {
+        absolute_path(part, PathField::File)?;
+        if !item.parts.is_empty() && !PART_EXTENSIONS.contains(&extension_of(part).as_str()) {
+            return Err(Message::InvalidItem.into());
+        }
+    }
+    let unique: HashSet<u32> = item.tracks.iter().copied().collect();
+    if unique.len() != item.tracks.len() {
+        return Err(Message::InvalidItem.into());
+    }
+    Ok(())
+}
+
 /// Keberadaan tiap file dicek lagi saat diproses, supaya satu file yang hilang
 /// tidak menggagalkan seluruh antrian.
 pub fn start_request(request: &StartQueueRequest) -> Result<()> {
@@ -64,7 +86,7 @@ pub fn start_request(request: &StartQueueRequest) -> Result<()> {
         if !ids.insert(item.id.as_str()) {
             return Err(Message::DuplicateItem.into());
         }
-        absolute_path(&item.path, PathField::File)?;
+        item_extras(item)?;
     }
     if !RULES.audio.bitrates.contains(&request.options.bitrate) {
         return Err(Message::InvalidBitrate.into());
@@ -79,8 +101,7 @@ pub fn start_request(request: &StartQueueRequest) -> Result<()> {
 mod tests {
     use super::*;
     use crate::model::{
-        AudioFormat, ConvertOptions, Locale, OutputKind, QueueItem, VideoFormat, VideoQuality,
-        VideoResolution,
+        AudioFormat, ConvertOptions, Locale, OutputKind, VideoFormat, VideoQuality, VideoResolution,
     };
 
     fn request(
@@ -94,6 +115,8 @@ mod tests {
                 .map(|(id, path)| QueueItem {
                     id: (*id).into(),
                     path: (*path).into(),
+                    parts: Vec::new(),
+                    tracks: Vec::new(),
                 })
                 .collect(),
             options: ConvertOptions {
@@ -103,6 +126,12 @@ mod tests {
                 video_format: VideoFormat::H264,
                 video_quality: VideoQuality::Balanced,
                 video_resolution: VideoResolution::Source,
+                wav_depth: Default::default(),
+                track_mode: Default::default(),
+                video_depth: Default::default(),
+                double_rate: false,
+                use_gpu: false,
+                save_report: false,
                 output_dir: output_dir.map(Into::into),
             },
             locale: Locale::En,

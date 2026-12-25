@@ -5,8 +5,8 @@
 <h1 align="center">Reel</h1>
 
 <p align="center">
-  Turn camera footage into MP4, or pull the audio out of a video. A portable Windows app; everything runs on your own
-  PC.
+  Turn camera footage into MP4 or editing files, or pull the audio out of a video. A portable Windows app; everything
+  runs on your own PC.
 </p>
 
 <p align="center">
@@ -23,10 +23,14 @@
 
 ## Features
 
-- **Video → audio:** MP3, M4A, WAV, FLAC.
-- **Video → MP4:** H.264, H.265, or copy without re-encoding.
+- **Video → audio:** MP3, M4A, WAV (16 or 24-bit), FLAC.
+- **Video → MP4:** H.264, H.265 (8 or 10-bit), or copy without re-encoding; optionally on the GPU.
+- **Video → editing files:** ProRes or DNxHR in MOV, with 24-bit PCM audio.
+- **Audio tracks:** pick any of them, mix them to stereo, or keep them separate.
 - **Camera files:** MTS/M2TS, MOD/TOD, DV, MXF, MPG/VOB, iPhone MOV, and common formats (MP4, MKV, AVI, WEBM, 3GP, WMV, FLV).
-- **Batch queue** with drag and drop, progress, cancel, and size and time estimates.
+- **Batch queue:** drop files or whole camera cards, or use "Open with". Split AVCHD recordings are joined back
+  together. Progress, cancel, size and time estimates, a warning when something will be reduced, and an optional CSV
+  report.
 - **Safe:** existing files are never overwritten (you get `name (1).mp4`), and a result appears only after it finishes and passes a check.
 - **English and Indonesian.** English by default; switch in the top right corner.
 
@@ -53,6 +57,8 @@ It needs [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) (s
 | H.264  | Re-encodes, quality Small / Balanced / High      | Every device: phones, TVs, WhatsApp, YouTube, editors |
 | H.265  | About 40% smaller than H.264, about 3× slower    | Space-saving archives, newer phones and TVs           |
 | Copy   | Moves into MP4 without encoding: fast, identical | MTS/MOV camera files to open on a phone or editor     |
+| ProRes | Proxy, 422, or 422 HQ in MOV; very large files   | Editing in Premiere, Final Cut, Resolve               |
+| DNxHR  | LB, SQ, or HQX in MOV; very large files          | Editing in Avid, Resolve                              |
 
 Camera recordings are fixed up when encoding: interlaced footage (1080i, DV) is deinterlaced, iPhone HDR is converted to standard color, sideways video is rotated, and anamorphic pixels (DV/DVD) are squared. Copy re-encodes to H.264 when a stream cannot be copied safely (MPEG-2, DV, WMV, AVI).
 

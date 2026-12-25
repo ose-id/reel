@@ -9,17 +9,21 @@ use super::process;
 use super::tools::Tools;
 use crate::error::{AppError, Result};
 use crate::model::Message;
-use crate::model::{AudioStreamInfo, VideoStreamInfo};
+use crate::model::{AudioStreamInfo, AudioTrackInfo, VideoStreamInfo};
 
 #[derive(Debug, Clone)]
 pub struct MediaInfo {
     pub duration: f64,
     pub has_audio: bool,
-    /// Trek audio pertama (yang dikonversi); `None` jika channel/sample rate tidak terbaca.
+    /// Trek audio pertama; `None` jika channel/sample rate tidak terbaca.
     pub audio: Option<AudioStreamInfo>,
-    pub audio_codec: Option<String>,
+    /// Semua trek audio, urut sesuai file.
+    pub audio_tracks: Vec<AudioTrackInfo>,
     /// Trek video pertama (bukan cover art).
     pub video: Option<VideoStreamInfo>,
+    pub start_time: f64,
+    /// Timecode kamera (`HH:MM:SS:FF`), jika ada.
+    pub timecode: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -32,6 +36,17 @@ struct ProbeOutput {
 #[derive(Deserialize)]
 struct ProbeFormat {
     duration: Option<String>,
+    start_time: Option<String>,
+    #[serde(default)]
+    tags: Tags,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct Tags {
+    timecode: Option<String>,
+    language: Option<String>,
+    title: Option<String>,
 }
 
 #[derive(Deserialize, Default)]
@@ -50,6 +65,7 @@ struct ProbeStream {
     color_transfer: Option<String>,
     pix_fmt: Option<String>,
     disposition: Option<Disposition>,
+    tags: Tags,
 }
 
 #[derive(Deserialize, Default)]
@@ -58,8 +74,10 @@ struct Disposition {
     attached_pic: u8,
 }
 
-const ENTRIES: &str = "format=duration:stream=codec_type,codec_name,channels,sample_rate,width,height,\
-sample_aspect_ratio,avg_frame_rate,r_frame_rate,field_order,color_transfer,pix_fmt:stream_disposition=attached_pic";
+const ENTRIES: &str = "format=duration,start_time:format_tags=timecode:\
+stream=codec_type,codec_name,channels,sample_rate,width,height,sample_aspect_ratio,avg_frame_rate,\
+r_frame_rate,field_order,color_transfer,pix_fmt:stream_tags=timecode,language,title:\
+stream_disposition=attached_pic";
 
 const INTERLACED_FIELD_ORDERS: [&str; 4] = ["tt", "bb", "tb", "bt"];
 /// PQ (HDR10, Dolby Vision) dan HLG (iPhone, kamera HP).
@@ -109,31 +127,60 @@ fn video_info(stream: &ProbeStream) -> Option<VideoStreamInfo> {
     })
 }
 
+fn audio_track(stream: &ProbeStream) -> AudioTrackInfo {
+    // "und" berarti bahasa tidak ditentukan.
+    let language = stream.tags.language.clone().filter(|l| l != "und");
+    AudioTrackInfo {
+        channels: stream.channels.unwrap_or(0),
+        sample_rate: stream
+            .sample_rate
+            .as_deref()
+            .and_then(|rate| rate.parse().ok())
+            .unwrap_or(0),
+        codec: stream.codec_name.clone().unwrap_or_default(),
+        label: stream.tags.title.clone().or(language),
+    }
+}
+
+/// Bentuk audio yang dikenal lengkap; `None` jika channel/sample rate tidak terbaca.
+pub fn shape(track: &AudioTrackInfo) -> Option<AudioStreamInfo> {
+    (track.channels > 0 && track.sample_rate > 0).then_some(AudioStreamInfo {
+        channels: track.channels,
+        sample_rate: track.sample_rate,
+    })
+}
+
 fn parse(json: &str) -> Result<MediaInfo> {
     let data: ProbeOutput =
         serde_json::from_str(json).map_err(|_| AppError::from(Message::CorruptMedia))?;
-    let audio_stream = data.streams.iter().find(|s| s.codec_type == "audio");
+    let audio_tracks: Vec<AudioTrackInfo> = data
+        .streams
+        .iter()
+        .filter(|s| s.codec_type == "audio")
+        .map(audio_track)
+        .collect();
     // Cover art (mis. di MP4/MKV) tercatat sebagai stream video; bukan video sungguhan.
     let video_stream = data.streams.iter().find(|s| {
         s.codec_type == "video" && s.disposition.as_ref().is_none_or(|d| d.attached_pic != 1)
     });
 
-    let channels = audio_stream.and_then(|s| s.channels).filter(|c| *c > 0);
-    let sample_rate = audio_stream
-        .and_then(|s| s.sample_rate.as_deref()?.parse::<u32>().ok())
-        .filter(|rate| *rate > 0);
+    // MXF menyimpan timecode di level wadah, MOV di trek video atau data.
+    let timecode = data
+        .format
+        .as_ref()
+        .and_then(|f| f.tags.timecode.clone())
+        .or_else(|| data.streams.iter().find_map(|s| s.tags.timecode.clone()));
+    let format = data.format.as_ref();
+    let number = |value: Option<&String>| value.and_then(|v| v.parse::<f64>().ok());
 
     Ok(MediaInfo {
-        duration: positive(data.format.and_then(|f| f.duration?.parse().ok())),
-        has_audio: audio_stream.is_some(),
-        audio: channels
-            .zip(sample_rate)
-            .map(|(channels, sample_rate)| AudioStreamInfo {
-                channels,
-                sample_rate,
-            }),
-        audio_codec: audio_stream.and_then(|s| s.codec_name.clone()),
+        duration: positive(number(format.and_then(|f| f.duration.as_ref()))),
+        start_time: positive(number(format.and_then(|f| f.start_time.as_ref()))),
+        has_audio: !audio_tracks.is_empty(),
+        audio: audio_tracks.first().and_then(shape),
+        audio_tracks,
         video: video_stream.and_then(video_info),
+        timecode,
     })
 }
 
@@ -166,6 +213,8 @@ mod tests {
         );
         assert_eq!(info.duration, 12.5);
         assert!(info.has_audio);
+        assert_eq!(info.audio_tracks.len(), 2);
+        assert_eq!(info.audio_tracks[1].channels, 2);
         assert_eq!(
             info.audio,
             Some(AudioStreamInfo {
