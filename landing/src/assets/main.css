@@ -161,11 +161,11 @@
     radial-gradient(ellipse 38% 34rem at 0% 88%, var(--glow), transparent 100%);
 }
 
-/* Scrollbar halaman yang tipis tanpa tombol panah. Properti standar hanya untuk browser tanpa
+/* Scrollbar halaman tanpa tombol panah, sedikit lebih lebar dari bawaan. Properti standar hanya untuk browser tanpa
    `::-webkit-scrollbar` (Firefox), karena di Chrome properti standar membatalkan gaya pseudo. */
 @supports selector(::-webkit-scrollbar) {
   html::-webkit-scrollbar {
-    width: 10px;
+    width: 18px;
     background: white;
   }
 
@@ -183,7 +183,7 @@
 
 @supports not selector(::-webkit-scrollbar) {
   html {
-    scrollbar-width: thin;
+    scrollbar-width: auto;
     scrollbar-color: color-mix(in srgb, var(--color-sky-brand) 45%, transparent) white;
   }
 }
